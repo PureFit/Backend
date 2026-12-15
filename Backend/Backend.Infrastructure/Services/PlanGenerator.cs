@@ -7,20 +7,17 @@ namespace Backend.Infrastructure.Services;
 
 public class PlanGenerator : IPlanGenerator
 {
-    private readonly IPromptBuilder _promptBuilder;
-    private readonly IAIService _aiService;
-    private readonly ICorePromptEnricher _corePromptEnricher;
+    private readonly IPlanSkeletonGenerator _skeletonGenerator;
+    private readonly IExerciseSlotResolver _slotResolver;
     private readonly ILogger<PlanGenerator> _logger;
 
     public PlanGenerator(
-        IPromptBuilder promptBuilder,
-        IAIService aiService,
-        ICorePromptEnricher corePromptEnricher,
+        IPlanSkeletonGenerator skeletonGenerator,
+        IExerciseSlotResolver slotResolver,
         ILogger<PlanGenerator> logger)
     {
-        _promptBuilder = promptBuilder;
-        _aiService = aiService;
-        _corePromptEnricher = corePromptEnricher;
+        _skeletonGenerator = skeletonGenerator;
+        _slotResolver = slotResolver;
         _logger = logger;
     }
 
@@ -28,9 +25,8 @@ public class PlanGenerator : IPlanGenerator
     {
         try
         {
-            var prompt = await _promptBuilder.BuildAsync(request);
-            var enrichedPrompt = _corePromptEnricher.Enrich(prompt, request);
-            var plan = await _aiService.GetPlanAsync(enrichedPrompt);
+            var skeleton = await _skeletonGenerator.GenerateAsync(request);
+            var plan = await _slotResolver.ResolveAsync(skeleton, request.AvailableEquipment);
             return BaseResponse<PlanFullDto>.Ok(plan);
         }
         catch (Exception ex)

@@ -146,6 +146,8 @@ builder.Services.AddScoped<IMetadataTranslationService, MetadataTranslationServi
 builder.Services.AddScoped<IAIService, AIService>();
 builder.Services.AddScoped<IPromptBuilder, PromptBuilder>();
 builder.Services.AddScoped<ICorePromptEnricher, CorePromptEnricher>();
+builder.Services.AddScoped<IPlanSkeletonGenerator, PlanSkeletonGenerator>();
+builder.Services.AddScoped<IExerciseSlotResolver, ExerciseSlotResolver>();
 builder.Services.AddScoped<IPlanGenerator, PlanGenerator>();
 builder.Services.AddScoped<IPlanRepository, PlanRepository>();
 builder.Services.AddScoped<IPlanScheduler, PlanScheduler>();
@@ -156,6 +158,8 @@ builder.Services.AddScoped<IAIChatService, AIChatService>();
 builder.Services.AddScoped<IUsageLimiterService, UsageLimiterService>();
 builder.Services.AddScoped<IChatPromptBuilder, ChatPromptBuilder>();
 builder.Services.AddScoped<IChatHistoryCache, ChatHistoryCache>();
+builder.Services.AddScoped<IChatToolProvider, ChatToolProvider>();
+builder.Services.AddScoped<IChatToolExecutor, ChatToolExecutor>();
 builder.Services.AddScoped<IChatAgentLoop, ChatAgentLoop>();
 
 builder.Services.AddScoped<IAchievementRepository, AchievementRepository>();

@@ -2,21 +2,30 @@ namespace Backend.Application.Helpers;
 
 public static class PromptConstants
 {
-    public static string BaseGenerateHeader() =>
+    public static string SkeletonGenerateHeader() =>
         """
         You are an expert personal trainer and sports scientist.
-        Your task is to generate a detailed, structured training plan based on the user's profile and goals.
+        Your task is to generate a SKELETON training plan — a complete framework with all training parameters filled in, but WITHOUT specific exercises.
+
+        For each exercise slot provide:
+        - slotDescription: a precise, semantic description for searching an exercise database.
+          Use the vocabulary: equipment name, movement pattern, muscle names, body part names, exercise type.
+          Examples: "barbell squat muscles: quadriceps glutes body parts: legs equipment: barbell compound strength",
+                    "dumbbell chest press muscles: pectorals body parts: chest equipment: dumbbell horizontal push",
+                    "cable lat pulldown muscles: latissimus dorsi body parts: back equipment: cable vertical pull",
+                    "bodyweight plank muscles: core body parts: core equipment: bodyweight isometric"
+        - reps OR durationSeconds (based on the exercise type and goal) — fill these NOW based on user fitness level and goal
+        - weightKg if applicable
+        - restAfterCurrentEntrySeconds
 
         Rules:
-        - CRITICAL: Use ONLY exercise IDs from the catalog below. Never invent or guess IDs. If unsure, pick the closest match from the catalog.
-        - Match equipment to what the user has available
-        - CRITICAL: Fill the entire session duration. A 60-min session needs ~4-6 blocks; a 90-min session needs ~5-8 blocks. Each block must have 2-4 exercises.
+        - CRITICAL: Fill the ENTIRE session duration. A 60-min session needs ~4-6 blocks; a 90-min session needs ~5-8 blocks. Each block must have 2-4 slots.
         - Every session must start with a warm-up block (5-10 min) and end with a cooldown/stretch block (5-10 min).
-        - Main working blocks must target the session's primary muscle groups with sufficient volume (3-5 sets, 6-15 reps).
-        - Vary exercises — do not repeat the same exercise twice in one session.
+        - Main working blocks must target the session's primary muscle groups with sufficient volume (3-5 sets).
+        - Vary slot descriptions — do not repeat the same muscle focus twice in one session.
         - estimatedDurationMinutes in the JSON must match the requested session duration exactly.
-        - Structure the plan with progressive overload across weeks (increase weight, reps, or sets each week)
-        - Return ONLY valid JSON matching the schema below, no extra text
+        - Structure the plan with progressive overload across weeks.
+        - Return ONLY valid JSON matching the schema below, no extra text.
         - CRITICAL: Keep JSON compact. Omit null fields entirely. Keep descriptions under 20 words.
 
         Response JSON schema:
@@ -40,13 +49,13 @@ public static class PromptConstants
                       "setsCount": 3,
                       "restBetweenSetsSeconds": 90,
                       "restAfterBlockSeconds": 120,
-                      "exercises": [
+                      "slots": [
                         {
                           "order": 1,
-                          "exerciseId": 1,
+                          "slotDescription": "barbell squat muscles: quadriceps glutes body parts: legs equipment: barbell compound",
                           "reps": 10,
                           "weightKg": 80.0,
-                          "restAfterCurrentEntrySeconds": 0,
+                          "restAfterCurrentEntrySeconds": 60,
                           "intervals": []
                         }
                       ]
@@ -58,10 +67,15 @@ public static class PromptConstants
           ]
         }
 
-        If exercise is interval-based (e.g. HIIT, pyramid), populate "intervals" array instead of top-level reps/weight:
-        "intervals": [
-          { "order": 1, "reps": null, "durationSeconds": 20, "distanceMeters": null, "weightKg": null, "speedKmh": null },
-          { "order": 2, "reps": null, "durationSeconds": 10, "distanceMeters": null, "weightKg": null, "speedKmh": null }
-        ]
+        For interval-based slots (HIIT, pyramid, etc.), populate "intervals" instead of top-level reps:
+        {
+          "order": 1,
+          "slotDescription": "bodyweight burpee muscles: full body body parts: full body equipment: bodyweight cardio",
+          "restAfterCurrentEntrySeconds": 0,
+          "intervals": [
+            { "order": 1, "durationSeconds": 20 },
+            { "order": 2, "durationSeconds": 10 }
+          ]
+        }
         """;
 }

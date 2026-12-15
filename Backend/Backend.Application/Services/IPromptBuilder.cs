@@ -5,7 +5,7 @@ namespace Backend.Application.Services;
 public interface IPromptBuilder
 {
     /// <summary>
-    /// Строит базовый промпт: структура + JSON схема ответа + каталог упражнений.
+    /// Строит промпт для генерации скелета плана: профиль пользователя + параметры плана.
     /// </summary>
-    Task<AIPrompt> BuildAsync(GeneratePlanRequest request);
+    AIPrompt Build(GeneratePlanRequest request);
 }

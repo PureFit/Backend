@@ -8,30 +8,10 @@ public static class PromptHelper
     public static AIPrompt CreateBase() =>
         new AIPrompt
         {
-            SystemMessage = PromptConstants.BaseGenerateHeader(),
-            UserMessage = string.Empty,
-            RequireJsonResponse = false
+            SystemMessage    = PromptConstants.SkeletonGenerateHeader(),
+            UserMessage      = string.Empty,
+            RequireJsonResponse = true
         };
-
-    public static AIPrompt AddExercises(this AIPrompt prompt, List<ExerciseBrief> exercises)
-    {
-        var sb = new StringBuilder(prompt.SystemMessage);
-        sb.AppendLine();
-        sb.AppendLine("=== EXERCISE CATALOG ===");
-        sb.AppendLine("Format: index|name|equipment|measure");
-        sb.AppendLine();
-
-        for (int i = 0; i < exercises.Count; i++)
-        {
-            var ex = exercises[i];
-            var idx = i + 1;
-            sb.AppendLine($"{idx}|{ex.Name}|{string.Join(",", ex.Equipment)}|{string.Join(",", ex.Types.Select(t => t.Measure))}");
-            prompt.ExerciseIndexMap[idx] = ex.Id;
-        }
-
-        prompt.SystemMessage = sb.ToString();
-        return prompt;
-    }
 
     public static AIPrompt AddUserRequest(this AIPrompt prompt, GeneratePlanRequest request)
     {
