@@ -54,18 +54,6 @@ public class PlanService : IPlanService
         var result = await _planGenerator.GeneratePlanAsync(generateRequest);
         if (!result.Success || result.Data == null)
         {
-            var failedPlan = new AIPlan
-            {
-                Id = Guid.NewGuid(),
-                Status = PlanStatus.Failed,
-                Name = "Failed",
-                Description = "",
-                CreatedAt = DateTime.UtcNow,
-                UserInfoId = userInfo.Id
-            };
-            await _planRepository.AddAsync(failedPlan);
-            userInfo.CurrentPlanId = failedPlan.Id;
-            await _userInfoRepository.UpdateAsync(userInfo);
             return BaseResponse<bool>.Fail(ErrorEnums.PlanGenerationFailed);
         }
 
@@ -126,13 +114,11 @@ public class PlanService : IPlanService
         if (userInfo.CurrentPlanId == null)
             return BaseResponse<bool>.Fail(ErrorEnums.PlanNotFound);
 
-        var plan = await _planRepository.GetByIdWithDetailsAsync(userInfo.CurrentPlanId.Value);
-        if (plan == null)
-            return BaseResponse<bool>.Fail(ErrorEnums.PlanNotFound);
+        var planId = userInfo.CurrentPlanId.Value;
 
         userInfo.CurrentPlanId = null;
         await _userInfoRepository.UpdateAsync(userInfo);
-        await _planRepository.DeleteAsync(plan);
+        await _planRepository.DeleteByIdAsync(planId);
 
         return BaseResponse<bool>.Ok(true);
     }
@@ -168,8 +154,8 @@ public class PlanService : IPlanService
         if (userInfo.CurrentPlanId == null)
             return BaseResponse<string?>.Ok(null);
 
-        var plan = await _planRepository.GetByIdWithDetailsAsync(userInfo.CurrentPlanId.Value);
-        return BaseResponse<string?>.Ok(plan?.Status.ToString());
+        var status = await _planRepository.GetStatusByIdAsync(userInfo.CurrentPlanId.Value);
+        return BaseResponse<string?>.Ok(status?.ToString());
     }
 
     public async Task<BaseResponse<bool>> HasPlanAsync(Guid userId)

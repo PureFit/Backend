@@ -1,6 +1,7 @@
 using Backend.Application.Repositories;
 using Backend.Core.Entities;
 using Backend.Core.Entities.TrainingRelated;
+using Backend.Core.Enums;
 using Backend.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,7 +28,29 @@ public class PlanRepository : IPlanRepository
             .Include(p => p.WeekPlans)
                 .ThenInclude(w => w.PlanTrainings)
                     .ThenInclude(t => t.TrainingSession)
+            .AsSplitQuery()
             .FirstOrDefaultAsync(p => p.Id == planId);
+    }
+
+    public async Task<PlanStatus?> GetStatusByIdAsync(Guid planId)
+    {
+        return await _dbContext.AiPlans
+            .Where(p => p.Id == planId)
+            .Select(p => (PlanStatus?)p.Status)
+            .FirstOrDefaultAsync();
+    }
+
+    public async Task DeleteByIdAsync(Guid planId)
+    {
+        // Сначала обнуляем CurrentWeekId (NoAction FK — нельзя удалить план пока он ссылается на WeekPlan)
+        await _dbContext.AiPlans
+            .Where(p => p.Id == planId)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.CurrentWeekId, (Guid?)null));
+
+        // Cascade удалит WeekPlans → PlanTrainings → TrainingSets → SetBlocks → ExerciseEntries → Intervals
+        await _dbContext.AiPlans
+            .Where(p => p.Id == planId)
+            .ExecuteDeleteAsync();
     }
 
     public async Task AddAsync(AIPlan plan)
