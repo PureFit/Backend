@@ -295,12 +295,10 @@ namespace Backend.Infrastructure.Migrations
                         .HasColumnType("text");
 
                     b.Property<int>("RecoveryHoursMin")
-                        .HasColumnType("integer")
-                        .HasDefaultValue(48);
+                        .HasColumnType("integer");
 
                     b.Property<int>("RecoveryHoursMax")
-                        .HasColumnType("integer")
-                        .HasDefaultValue(72);
+                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 
