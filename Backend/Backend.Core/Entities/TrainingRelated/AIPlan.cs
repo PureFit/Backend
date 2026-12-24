@@ -22,6 +22,9 @@ namespace Backend.Core.Entities.TrainingRelated
         [Column(TypeName = "jsonb")]
         public string? GoalMetadata { get; set; }
 
+        [Column(TypeName = "jsonb")]
+        public string? SkeletonWeeksJson { get; set; }
+
         public int SessionsPerWeek { get; set; }
         public int SessionDurationMinutes { get; set; }
         public int PlanDurationWeeks { get; set; }

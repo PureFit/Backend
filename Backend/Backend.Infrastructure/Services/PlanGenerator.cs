@@ -36,4 +36,33 @@ public class PlanGenerator : IPlanGenerator
             return BaseResponse<PlanFullDto>.Fail(ErrorEnums.PlanGenerationFailed);
         }
     }
+
+    public async Task<BaseResponse<PlanSkeletonDto>> GenerateSkeletonAsync(GeneratePlanRequest request)
+    {
+        try
+        {
+            var skeleton = await _skeletonGenerator.GenerateAsync(request);
+            return BaseResponse<PlanSkeletonDto>.Ok(skeleton);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Skeleton generation failed. Type: {PlanType}, SubType: {PlanSubType}",
+                request.PlanType, request.PlanSubType);
+            return BaseResponse<PlanSkeletonDto>.Fail(ErrorEnums.PlanGenerationFailed);
+        }
+    }
+
+    public async Task<BaseResponse<PlanFullDto>> ResolveSkeletonAsync(PlanSkeletonDto skeleton, List<string> availableEquipment)
+    {
+        try
+        {
+            var plan = await _slotResolver.ResolveAsync(skeleton, availableEquipment);
+            return BaseResponse<PlanFullDto>.Ok(plan);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Skeleton resolution failed.");
+            return BaseResponse<PlanFullDto>.Fail(ErrorEnums.PlanGenerationFailed);
+        }
+    }
 }

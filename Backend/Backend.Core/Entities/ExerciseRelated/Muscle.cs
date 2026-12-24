@@ -10,5 +10,8 @@ public class Muscle
     public Guid BodyPartId { get; set; }
     public BodyPart BodyPart { get; set; } = null!;
 
+    public int RecoveryHoursMin { get; set; } = 48;
+    public int RecoveryHoursMax { get; set; } = 72;
+
     public List<ExerciseMuscle> ExerciseMuscles { get; set; } = [];
 }

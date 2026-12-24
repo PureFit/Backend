@@ -2,12 +2,13 @@ namespace Backend.Core.Enums;
 
 public enum PlanStatus
 {
-    Generating,
-    Active,
-    Failed,
-    Completed,
-    Paused,
-    Archived
+    Generating = 0,
+    Active = 1,
+    Failed = 2,
+    Completed = 3,
+    Paused = 4,
+    Archived = 5,
+    SkeletonReady = 6
 }
 
 public enum PlanType

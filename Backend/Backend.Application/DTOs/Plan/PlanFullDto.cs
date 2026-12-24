@@ -15,6 +15,7 @@ public class WeekFullDto
 {
     public int WeekNumber { get; set; }
     public string Description { get; set; } = null!;
+    public int LoadPercent { get; set; } = 50;
     public List<TrainingFullDto> Trainings { get; set; } = [];
 }
 

@@ -62,11 +62,12 @@ public class PlanScheduler : IPlanScheduler
 
             scheduledWeeks.Add(new ScheduledWeekDto
             {
-                WeekNumber = week.WeekNumber,
+                WeekNumber  = week.WeekNumber,
                 Description = week.Description,
-                StartDate = weekStart,
-                EndDate = weekEnd,
-                Trainings = scheduledTrainings
+                LoadPercent = week.LoadPercent,
+                StartDate   = weekStart,
+                EndDate     = weekEnd,
+                Trainings   = scheduledTrainings
             });
         }
 

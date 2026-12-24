@@ -20,7 +20,32 @@ public class WeekPlanDto
     public string StartDate { get; set; } = null!;
     public string EndDate { get; set; } = null!;
     public string WeekStatus { get; set; } = null!;
+    public int LoadPercent { get; set; }
     public List<PlanTrainingDto> PlanTrainings { get; set; } = [];
+}
+
+/// <summary>
+/// Ответ на GET /api/plan/status — богатый статус с данными скелета (если SkeletonReady).
+/// </summary>
+public class PlanStatusDto
+{
+    public string Status { get; set; } = null!;
+    public string PlanType { get; set; } = null!;
+    public string PlanSubType { get; set; } = null!;
+    public int SessionsPerWeek { get; set; }
+    public int SessionDurationMinutes { get; set; }
+    public int PlanDurationWeeks { get; set; }
+    public string? GoalMetadata { get; set; }
+    public List<PlanWeekSkeletonDto>? SkeletonWeeks { get; set; }
+}
+
+public class PlanWeekSkeletonDto
+{
+    public int WeekNumber { get; set; }
+    public string Description { get; set; } = null!;
+    public int LoadPercent { get; set; }
+    public string StartDate { get; set; } = null!;
+    public string EndDate { get; set; } = null!;
 }
 
 public class PlanTrainingDto

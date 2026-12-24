@@ -294,6 +294,14 @@ namespace Backend.Infrastructure.Migrations
                     b.Property<string>("NameRu")
                         .HasColumnType("text");
 
+                    b.Property<int>("RecoveryHoursMin")
+                        .HasColumnType("integer")
+                        .HasDefaultValue(48);
+
+                    b.Property<int>("RecoveryHoursMax")
+                        .HasColumnType("integer")
+                        .HasDefaultValue(72);
+
                     b.HasKey("Id");
 
                     b.HasIndex("BodyPartId");
@@ -359,6 +367,9 @@ namespace Backend.Infrastructure.Migrations
                         .HasColumnType("text");
 
                     b.Property<string>("GoalMetadata")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("SkeletonWeeksJson")
                         .HasColumnType("jsonb");
 
                     b.Property<string>("Name")
@@ -767,6 +778,10 @@ namespace Backend.Infrastructure.Migrations
 
                     b.Property<DateOnly>("EndDate")
                         .HasColumnType("date");
+
+                    b.Property<int>("LoadPercent")
+                        .HasDefaultValue(50)
+                        .HasColumnType("integer");
 
                     b.Property<int>("NumberInPlan")
                         .HasColumnType("integer");
@@ -1473,6 +1488,72 @@ namespace Backend.Infrastructure.Migrations
                     b.Navigation("UserAchievements");
 
                     b.Navigation("WorkloadStats");
+                });
+
+            modelBuilder.Entity("Backend.Core.Entities.TrainingRelated.UserExerciseRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserInfoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ExerciseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<float?>("AchievedWeightKg")
+                        .HasColumnType("real");
+
+                    b.Property<int?>("AchievedReps")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("AchievedDurationSeconds")
+                        .HasColumnType("integer");
+
+                    b.Property<float?>("RealOneRepMaxKg")
+                        .HasColumnType("real");
+
+                    b.Property<float?>("EstimatedOneRepMaxKg")
+                        .HasColumnType("real");
+
+                    b.Property<Guid?>("TrainingSessionId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExerciseId");
+                    b.HasIndex("TrainingSessionId");
+                    b.HasIndex("UserInfoId");
+
+                    b.ToTable("UserExerciseRecords");
+                });
+
+            modelBuilder.Entity("Backend.Core.Entities.TrainingRelated.UserExerciseRecord", b =>
+                {
+                    b.HasOne("Backend.Core.Entities.ExerciseRelated.Exercise", "Exercise")
+                        .WithMany()
+                        .HasForeignKey("ExerciseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Backend.Core.Entities.TrainingRelated.TrainingSession", "TrainingSession")
+                        .WithMany()
+                        .HasForeignKey("TrainingSessionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Backend.Core.Entities.UserInfo", "UserInfo")
+                        .WithMany()
+                        .HasForeignKey("UserInfoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Exercise");
+                    b.Navigation("TrainingSession");
+                    b.Navigation("UserInfo");
                 });
 #pragma warning restore 612, 618
         }

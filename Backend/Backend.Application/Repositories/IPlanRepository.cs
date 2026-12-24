@@ -5,6 +5,7 @@ namespace Backend.Application.Repositories;
 
 public interface IPlanRepository
 {
+    Task<AIPlan?> GetByIdAsync(Guid planId);
     Task<AIPlan?> GetByIdWithDetailsAsync(Guid planId);
     Task<PlanStatus?> GetStatusByIdAsync(Guid planId);
     Task DeleteByIdAsync(Guid planId);

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Backend.Application.Common;
 using Backend.Application.DTOs.Plan;
 using Backend.Application.Repositories;
@@ -49,15 +50,73 @@ public class PlanService : IPlanService
         if (userInfo.CurrentPlanId != null)
             return BaseResponse<bool>.Fail(ErrorEnums.PlanAlreadyExists);
 
-        var generateRequest = MapToGenerateRequest(request, userInfo);
+        // ── Создаём placeholder сразу, чтобы клиент мог поллить статус ──────────
+        if (!Enum.TryParse<PlanType>(request.PlanType, true, out var planTypeEarly))
+            planTypeEarly = PlanType.Mix;
+        if (!Enum.TryParse<PlanSubType>(request.PlanSubType, true, out var planSubTypeEarly))
+            planSubTypeEarly = PlanSubType.Custom;
 
-        var result = await _planGenerator.GeneratePlanAsync(generateRequest);
-        if (!result.Success || result.Data == null)
+        var placeholder = new AIPlan
         {
+            Id                     = Guid.NewGuid(),
+            Status                 = PlanStatus.Generating,
+            WeeksDuration          = request.PlanDurationWeeks,
+            Name                   = "Generating...",
+            Description            = "",
+            CreatedAt              = DateTime.UtcNow,
+            PlanType               = planTypeEarly,
+            PlanSubType            = planSubTypeEarly,
+            GoalMetadata           = request.GoalMetadata,
+            SessionsPerWeek        = request.SessionsPerWeek,
+            SessionDurationMinutes = request.SessionDurationMinutes,
+            PlanDurationWeeks      = request.PlanDurationWeeks,
+            AvailableEquipment     = request.AvailableEquipment ?? [],
+            FreeTextWish           = request.FreeTextWish,
+            UserInfoId             = userInfo.Id
+        };
+        await _planRepository.AddAsync(placeholder);
+        userInfo.CurrentPlanId = placeholder.Id;
+        await _userInfoRepository.UpdateAsync(userInfo);
+
+        // ── Фаза 1: генерация скелета (Gemini) ───────────────────────────────────
+        var generateRequest = MapToGenerateRequest(request, userInfo);
+        var skeletonResult = await _planGenerator.GenerateSkeletonAsync(generateRequest);
+        if (!skeletonResult.Success || skeletonResult.Data == null)
+        {
+            placeholder.Status     = PlanStatus.Failed;
+            await _planRepository.UpdateAsync(placeholder);
+            userInfo.CurrentPlanId = null;
+            await _userInfoRepository.UpdateAsync(userInfo);
             return BaseResponse<bool>.Fail(ErrorEnums.PlanGenerationFailed);
         }
 
-        var scheduled = await _planScheduler.ScheduleAsync(result.Data, userId, request.SessionDurationMinutes);
+        // Сохраняем скелет для клиентского polling и меняем статус
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var skeletonWeeks = skeletonResult.Data.Weeks.Select(w => new PlanWeekSkeletonDto
+        {
+            WeekNumber  = w.WeekNumber,
+            Description = w.Description,
+            LoadPercent = w.LoadPercent,
+            StartDate   = today.AddDays((w.WeekNumber - 1) * 7).ToString("yyyy-MM-dd"),
+            EndDate     = today.AddDays(w.WeekNumber * 7 - 1).ToString("yyyy-MM-dd")
+        }).ToList();
+
+        placeholder.SkeletonWeeksJson = JsonSerializer.Serialize(skeletonWeeks);
+        placeholder.Status = PlanStatus.SkeletonReady;
+        await _planRepository.UpdateAsync(placeholder);
+
+        // ── Фаза 2: резолюция упражнений по эмбеддингам ───────────────────────
+        var resolveResult = await _planGenerator.ResolveSkeletonAsync(skeletonResult.Data, request.AvailableEquipment ?? []);
+        if (!resolveResult.Success || resolveResult.Data == null)
+        {
+            placeholder.Status     = PlanStatus.Failed;
+            await _planRepository.UpdateAsync(placeholder);
+            userInfo.CurrentPlanId = null;
+            await _userInfoRepository.UpdateAsync(userInfo);
+            return BaseResponse<bool>.Fail(ErrorEnums.PlanGenerationFailed);
+        }
+
+        var scheduled = await _planScheduler.ScheduleAsync(resolveResult.Data, userId, request.SessionDurationMinutes);
 
         var briefs = await _cacheService.GetAsync<List<ExerciseBrief>>(CacheKeys.ExercisesBrief)
             ?? await _exerciseRepository.GetExercisesBriefAsync();
@@ -71,9 +130,9 @@ public class PlanService : IPlanService
             .SelectMany(b => b.ExerciseEntries).Count();
         _logger.LogInformation("Plan mapped: {Weeks} weeks, {Entries} exercise entries total", plan.WeekPlans.Count, totalEntries);
 
+        // Сохраняем полный план, переключаем CurrentPlanId, удаляем placeholder
         await _planRepository.AddAsync(plan);
 
-        // CurrentWeekId нельзя ставить до сохранения — circular dependency с WeekPlan
         var firstWeek = plan.WeekPlans.OrderBy(w => w.NumberInPlan).FirstOrDefault();
         if (firstWeek != null)
         {
@@ -83,6 +142,7 @@ public class PlanService : IPlanService
 
         userInfo.CurrentPlanId = plan.Id;
         await _userInfoRepository.UpdateAsync(userInfo);
+        await _planRepository.DeleteByIdAsync(placeholder.Id);
 
         await _achievementService.CheckAndGrantAsync(userId, AchievementType.CreatePlan);
 
@@ -167,6 +227,38 @@ public class PlanService : IPlanService
         return BaseResponse<bool>.Ok(userInfo.CurrentPlanId != null);
     }
 
+    public async Task<BaseResponse<PlanStatusDto>> GetPlanStatusRichAsync(Guid userId)
+    {
+        var userInfo = await _userInfoRepository.GetByUserIdAsync(userId);
+        if (userInfo == null)
+            return BaseResponse<PlanStatusDto>.Fail(ErrorEnums.UserNotFound);
+
+        if (userInfo.CurrentPlanId == null)
+            return BaseResponse<PlanStatusDto>.Ok(new PlanStatusDto { Status = "None" });
+
+        var plan = await _planRepository.GetByIdAsync(userInfo.CurrentPlanId.Value);
+        if (plan == null)
+            return BaseResponse<PlanStatusDto>.Ok(new PlanStatusDto { Status = "None" });
+
+        List<PlanWeekSkeletonDto>? skeletonWeeks = null;
+        if (plan.Status == PlanStatus.SkeletonReady && plan.SkeletonWeeksJson != null)
+        {
+            skeletonWeeks = JsonSerializer.Deserialize<List<PlanWeekSkeletonDto>>(plan.SkeletonWeeksJson);
+        }
+
+        return BaseResponse<PlanStatusDto>.Ok(new PlanStatusDto
+        {
+            Status                 = plan.Status.ToString(),
+            PlanType               = plan.PlanType.ToString(),
+            PlanSubType            = plan.PlanSubType.ToString(),
+            SessionsPerWeek        = plan.SessionsPerWeek,
+            SessionDurationMinutes = plan.SessionDurationMinutes,
+            PlanDurationWeeks      = plan.PlanDurationWeeks,
+            GoalMetadata           = plan.GoalMetadata,
+            SkeletonWeeks          = skeletonWeeks
+        });
+    }
+
     public async Task<BaseResponse<bool>> HasCompletedSessionForSetAsync(Guid userId, Guid trainingSetId)
     {
         var user = await _userInfoRepository.GetByUserIdAsync(userId);
@@ -237,6 +329,7 @@ public class PlanService : IPlanService
                 Id = Guid.NewGuid(),
                 NumberInPlan = w.WeekNumber,
                 Description = w.Description,
+                LoadPercent = w.LoadPercent,
                 StartDate = w.StartDate,
                 EndDate = w.EndDate,
                 WeekStatus = w.WeekNumber == 1 ? WeekStatus.Active : WeekStatus.Future,
@@ -366,6 +459,7 @@ public class PlanService : IPlanService
                 Id = w.Id,
                 WeekNumber = w.NumberInPlan,
                 Description = w.Description,
+                LoadPercent = w.LoadPercent,
                 StartDate = w.StartDate.ToString("yyyy-MM-dd"),
                 EndDate = w.EndDate.ToString("yyyy-MM-dd"),
                 WeekStatus = w.WeekStatus.ToString(),

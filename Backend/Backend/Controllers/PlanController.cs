@@ -22,7 +22,7 @@ public class PlanController : BaseController
     public async Task<IActionResult> GetPlanStatus()
     {
         var userId = GetUserIdFromClaims();
-        var result = await _planService.GetPlanStatusAsync(userId);
+        var result = await _planService.GetPlanStatusRichAsync(userId);
         return result.Success ? Ok(result) : HandleError(result);
     }
 

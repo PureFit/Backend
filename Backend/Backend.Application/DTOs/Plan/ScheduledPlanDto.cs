@@ -11,6 +11,7 @@ public class ScheduledWeekDto
 {
     public int WeekNumber { get; set; }
     public string Description { get; set; } = null!;
+    public int LoadPercent { get; set; } = 50;
     public DateOnly StartDate { get; set; }
     public DateOnly EndDate { get; set; }
     public List<ScheduledTrainingDto> Trainings { get; set; } = [];

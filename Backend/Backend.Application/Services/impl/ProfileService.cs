@@ -6,6 +6,7 @@ using Backend.Application.Services;
 using Backend.Core.Entities;
 using Backend.Core.Enums;
 using Microsoft.Extensions.Logging;
+using Backend.Application.DTOs.Excercises;
 
 namespace Backend.Application.Services.impl;
 
@@ -16,6 +17,7 @@ public class ProfileService : IProfileService
     private readonly IAuthRepository _authRepository;
     private readonly IUserGoogleTokenRepository _googleTokenRepository;
     private readonly IGoogleOAuthService _googleOAuthService;
+    private readonly IExerciseRepository _exerciseRepository;
     private readonly ILogger<ProfileService> _logger;
 
     public ProfileService(
@@ -24,6 +26,7 @@ public class ProfileService : IProfileService
         IAuthRepository authRepository,
         IUserGoogleTokenRepository googleTokenRepository,
         IGoogleOAuthService googleOAuthService,
+        IExerciseRepository exerciseRepository,
         ILogger<ProfileService> logger)
     {
         _userInfoRepository = userInfoRepository;
@@ -31,6 +34,7 @@ public class ProfileService : IProfileService
         _authRepository = authRepository;
         _googleTokenRepository = googleTokenRepository;
         _googleOAuthService = googleOAuthService;
+        _exerciseRepository = exerciseRepository;
         _logger = logger;
     }
 
@@ -221,17 +225,27 @@ public class ProfileService : IProfileService
             var muscleTotal    = userInfo.WorkloadStats.Where(s => s.Category == WorkloadStatCategory.Muscle).Sum(s => s.AccumulatedVolume);
             var bodyPartTotal  = userInfo.WorkloadStats.Where(s => s.Category == WorkloadStatCategory.BodyPart).Sum(s => s.AccumulatedVolume);
 
+            var muscles = await _exerciseRepository.GetMusclesAsync();
+            var muscleMap = muscles.ToDictionary(
+                m => m.Name,
+                m => (m.RecoveryHoursMin, m.RecoveryHoursMax),
+                StringComparer.OrdinalIgnoreCase);
+
             var result = userInfo.WorkloadStats.Select(s =>
             {
                 var total = s.Category == WorkloadStatCategory.Muscle ? muscleTotal : bodyPartTotal;
+                var recovery = s.Category == WorkloadStatCategory.Muscle && muscleMap.TryGetValue(s.Name, out var r)
+                    ? r : (RecoveryHoursMin: 48, RecoveryHoursMax: 72);
                 return new WorkloadStatDto
                 {
-                    Name           = s.Name,
-                    Category       = s.Category.ToString(),
-                    Percent        = total > 0 ? s.AccumulatedVolume / total * 100f : 0f,
-                    RawVolume      = s.AccumulatedVolume,
-                    SessionCount   = s.SessionCount,
-                    LastUpdatedAt  = s.LastUpdatedAt
+                    Name              = s.Name,
+                    Category          = s.Category.ToString(),
+                    Percent           = total > 0 ? s.AccumulatedVolume / total * 100f : 0f,
+                    RawVolume         = s.AccumulatedVolume,
+                    SessionCount      = s.SessionCount,
+                    LastUpdatedAt     = s.LastUpdatedAt,
+                    RecoveryHoursMin  = recovery.RecoveryHoursMin,
+                    RecoveryHoursMax  = recovery.RecoveryHoursMax
                 };
             }).ToList();
 

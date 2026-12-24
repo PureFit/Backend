@@ -210,7 +210,9 @@ public class ExerciseRepository : IExerciseRepository
                 Id = m.Id,
                 Name = m.Name,
                 NameRu = m.NameRu,
-                ImageUrl = m.ImageUrl
+                ImageUrl = m.ImageUrl,
+                RecoveryHoursMin = m.RecoveryHoursMin,
+                RecoveryHoursMax = m.RecoveryHoursMax
             })
             .ToListAsync();
     }

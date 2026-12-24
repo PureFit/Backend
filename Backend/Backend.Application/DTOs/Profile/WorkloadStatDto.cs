@@ -8,4 +8,6 @@ public class WorkloadStatDto
     public float RawVolume { get; set; }            // сырое значение AccumulatedVolume
     public int SessionCount { get; set; }
     public DateTime LastUpdatedAt { get; set; }
+    public int RecoveryHoursMin { get; set; } = 48; // per-muscle recovery window
+    public int RecoveryHoursMax { get; set; } = 72;
 }

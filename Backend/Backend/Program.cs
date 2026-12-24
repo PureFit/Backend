@@ -124,6 +124,8 @@ builder.Services.AddScoped<ITrainingSetService, TrainingSetService>();
 builder.Services.AddScoped<IMuscleCalculatorService, MuscleCalculatorService>();
 builder.Services.AddScoped<ITrainingSessionRepository, TrainingSessionRepository>();
 builder.Services.AddScoped<ITrainingSessionService, TrainingSessionService>();
+builder.Services.AddScoped<IExerciseRecordRepository, ExerciseRecordRepository>();
+builder.Services.AddScoped<IExerciseRecordService, ExerciseRecordService>();
 
 builder.Services.Configure<GroqSettings>(builder.Configuration.GetSection("GroqSettings"));
 builder.Services.Configure<ClaudeSettings>(builder.Configuration.GetSection("ClaudeSettings"));

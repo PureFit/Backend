@@ -36,6 +36,7 @@ public static class PromptConstants
             {
               "weekNumber": 1,
               "description": "string",
+              "loadPercent": 70,
               "trainings": [
                 {
                   "trainingNumber": 1,

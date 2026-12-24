@@ -7,6 +7,7 @@ public interface IPlanService
 {
     Task<BaseResponse<bool>> HasPlanAsync(Guid userId);
     Task<BaseResponse<string?>> GetPlanStatusAsync(Guid userId);
+    Task<BaseResponse<PlanStatusDto>> GetPlanStatusRichAsync(Guid userId);
     Task<BaseResponse<PlanDto>> GetPlanAsync(Guid userId);
     Task<BaseResponse<bool>> CreatePlanAsync(Guid userId, CreatePlanRequest request);
     Task<BaseResponse<bool>> DeletePlanAsync(Guid userId);

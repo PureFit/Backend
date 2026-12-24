@@ -16,6 +16,11 @@ public class PlanRepository : IPlanRepository
         _dbContext = dbContext;
     }
 
+    public async Task<AIPlan?> GetByIdAsync(Guid planId)
+    {
+        return await _dbContext.AiPlans.FirstOrDefaultAsync(p => p.Id == planId);
+    }
+
     public async Task<AIPlan?> GetByIdWithDetailsAsync(Guid planId)
     {
         return await _dbContext.AiPlans

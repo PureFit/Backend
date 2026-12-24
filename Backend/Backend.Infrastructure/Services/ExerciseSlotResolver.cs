@@ -59,6 +59,7 @@ public class ExerciseSlotResolver : IExerciseSlotResolver
             {
                 WeekNumber  = week.WeekNumber,
                 Description = week.Description,
+                LoadPercent = week.LoadPercent,
                 Trainings   = trainings
             });
         }
