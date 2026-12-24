@@ -26,6 +26,14 @@ public class UserInfoRepository : IUserInfoRepository
             .FirstOrDefaultAsync(u => u.UserId == userId);
     }
 
+    public async Task<List<UserInfo>> GetByUserIdsAsync(IEnumerable<Guid> userIds)
+    {
+        var ids = userIds.ToList();
+        return await _dbContext.UserInfos
+            .Where(u => ids.Contains(u.UserId))
+            .ToListAsync();
+    }
+
     public async Task AddAsync(UserInfo userInfo)
     {
         await _dbContext.UserInfos.AddAsync(userInfo);

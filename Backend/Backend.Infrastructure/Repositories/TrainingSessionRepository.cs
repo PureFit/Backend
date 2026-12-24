@@ -52,6 +52,22 @@ public class TrainingSessionRepository : ITrainingSessionRepository
         return (items, total);
     }
 
+    public async Task<List<TrainingSession>> GetRecentCompletedForUsersAsync(IEnumerable<Guid> userInfoIds, int days = 7, int limit = 20)
+    {
+        var ids = userInfoIds.ToList();
+        var since = DateTime.UtcNow.AddDays(-days);
+        return await _db.TrainingSessions
+            .Include(s => s.UserInfo).ThenInclude(ui => ui.User)
+            .Include(s => s.TrainingSet).ThenInclude(ts => ts.SetBlocks).ThenInclude(b => b.ExerciseEntries)
+            .Include(s => s.PlanTraining).ThenInclude(pt => pt!.TrainingSet).ThenInclude(ts => ts.SetBlocks).ThenInclude(b => b.ExerciseEntries)
+            .Where(s => ids.Contains(s.UserInfoId)
+                     && s.Status == SessionStatus.Completed
+                     && s.End >= since)
+            .OrderByDescending(s => s.End)
+            .Take(limit)
+            .ToListAsync();
+    }
+
     public async Task<TrainingSession?> GetActiveBySetAsync(Guid trainingSetId, Guid userInfoId)
     {
         return await _db.TrainingSessions

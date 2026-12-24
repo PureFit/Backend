@@ -17,4 +17,5 @@ public interface ISocialService
     Task<BaseResponse<List<LeaderboardEntryDto>>> GetGlobalLeaderboardAsync();
     Task<BaseResponse<List<UserSearchResultDto>>> SearchUsersAsync(Guid currentUserId, string username);
     Task<BaseResponse<UserPublicProfileDto>> GetPublicProfileAsync(Guid currentUserId, Guid targetUserId);
+    Task<BaseResponse<List<FriendActivityDto>>> GetFeedAsync(Guid userId);
 }

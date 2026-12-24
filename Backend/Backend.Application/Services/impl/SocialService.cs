@@ -18,6 +18,7 @@ public class SocialService : ISocialService
     private readonly IUserInfoRepository _userInfoRepo;
     private readonly IAchievementRepository _achievementRepo;
     private readonly ITrainingSetService _setService;
+    private readonly ITrainingSessionRepository _sessionRepo;
     private readonly ILogger<SocialService> _logger;
 
     public SocialService(
@@ -26,6 +27,7 @@ public class SocialService : ISocialService
         IUserInfoRepository userInfoRepo,
         IAchievementRepository achievementRepo,
         ITrainingSetService setService,
+        ITrainingSessionRepository sessionRepo,
         ILogger<SocialService> logger)
     {
         _friendshipRepo = friendshipRepo;
@@ -33,6 +35,7 @@ public class SocialService : ISocialService
         _userInfoRepo = userInfoRepo;
         _achievementRepo = achievementRepo;
         _setService = setService;
+        _sessionRepo = sessionRepo;
         _logger = logger;
     }
 
@@ -349,6 +352,51 @@ public class SocialService : ISocialService
         {
             _logger.LogError(ex, "GetPublicProfileAsync failed for {TargetUserId}", targetUserId);
             return BaseResponse<UserPublicProfileDto>.Fail(ErrorEnums.UnknownError);
+        }
+    }
+
+    public async Task<BaseResponse<List<FriendActivityDto>>> GetFeedAsync(Guid userId)
+    {
+        try
+        {
+            var friendships = await _friendshipRepo.GetFriendsAsync(userId);
+            if (friendships.Count == 0)
+                return BaseResponse<List<FriendActivityDto>>.Ok([]);
+
+            var friendUserIds = friendships
+                .Select(f => f.RequesterId == userId ? f.AddresseeId : f.RequesterId)
+                .ToList();
+
+            var friendUserInfos = await _userInfoRepo.GetByUserIdsAsync(friendUserIds);
+            var friendUserInfoIds = friendUserInfos.Select(ui => ui.Id).ToList();
+
+            var sessions = await _sessionRepo.GetRecentCompletedForUsersAsync(friendUserInfoIds);
+
+            var result = sessions.Select(s =>
+            {
+                var set = s.TrainingSet ?? s.PlanTraining?.TrainingSet;
+                var user = s.UserInfo.User;
+                return new FriendActivityDto
+                {
+                    UserId       = user.Id,
+                    Username     = user.Username,
+                    AvatarUrl    = user.AvatarUrl,
+                    SetId        = set?.Id,
+                    SetName      = set?.Name,
+                    SetImageUrl  = set?.ImageUrl,
+                    BodyPartFocus = set?.BodyPartFocus?.ToString(),
+                    ExerciseCount = set?.SetBlocks.Sum(b => b.ExerciseEntries.Count) ?? 0,
+                    IsPublicSet  = set?.SetAccessType == SetAccessType.Public,
+                    OccurredAt   = s.End ?? s.Start
+                };
+            }).ToList();
+
+            return BaseResponse<List<FriendActivityDto>>.Ok(result);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "GetFeedAsync failed for {UserId}", userId);
+            return BaseResponse<List<FriendActivityDto>>.Fail(ErrorEnums.UnknownError);
         }
     }
 }

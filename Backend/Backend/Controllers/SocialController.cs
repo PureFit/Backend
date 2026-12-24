@@ -98,4 +98,11 @@ public class SocialController : BaseController
         var result = await _social.GetPublicProfileAsync(GetUserIdFromClaims(), targetUserId);
         return result.Success ? Ok(result) : HandleError(result);
     }
+
+    [HttpGet("feed")]
+    public async Task<IActionResult> GetFeed()
+    {
+        var result = await _social.GetFeedAsync(GetUserIdFromClaims());
+        return result.Success ? Ok(result) : HandleError(result);
+    }
 }

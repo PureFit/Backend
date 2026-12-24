@@ -9,4 +9,5 @@ public interface ITrainingSessionRepository
     Task UpdateAsync(TrainingSession session);
     Task<(List<TrainingSession> Items, int TotalCount)> GetHistoryAsync(Guid userInfoId, int page, int pageSize);
     Task<TrainingSession?> GetActiveBySetAsync(Guid trainingSetId, Guid userInfoId);
+    Task<List<TrainingSession>> GetRecentCompletedForUsersAsync(IEnumerable<Guid> userInfoIds, int days = 7, int limit = 20);
 }
