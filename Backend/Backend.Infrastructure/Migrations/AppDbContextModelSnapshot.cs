@@ -1366,7 +1366,7 @@ namespace Backend.Infrastructure.Migrations
                     b.HasOne("Backend.Core.Entities.TrainingRelated.AIPlan", "CurrentPlan")
                         .WithMany()
                         .HasForeignKey("CurrentPlanId")
-                        .OnDelete(DeleteBehavior.NoAction);
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Backend.Core.Entities.User", "User")
                         .WithOne("UserInfo")
