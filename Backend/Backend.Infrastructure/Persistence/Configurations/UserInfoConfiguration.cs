@@ -22,11 +22,11 @@ public class UserInfoConfiguration : IEntityTypeConfiguration<UserInfo>
                .HasForeignKey(p => p.UserInfoId)
                .OnDelete(DeleteBehavior.Cascade);
 
-        // CurrentPlan — опциональная ссылка, NoAction чтобы не было цикла с Plans.
+        // CurrentPlan — опциональная ссылка, SetNull: при удалении плана Postgres обнуляет CurrentPlanId.
         builder.HasOne(ui => ui.CurrentPlan)
                .WithMany()
                .HasForeignKey(ui => ui.CurrentPlanId)
-               .OnDelete(DeleteBehavior.NoAction);
+               .OnDelete(DeleteBehavior.SetNull);
 
         // WorkloadStats и Sessions настроены в их конфигах.
     }
