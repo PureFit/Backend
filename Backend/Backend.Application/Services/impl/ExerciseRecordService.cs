@@ -156,6 +156,33 @@ public class ExerciseRecordService : IExerciseRecordService
         }
     }
 
+    public async Task<BaseResponse<List<TopExerciseRecordDto>>> GetTopRecordsAsync(Guid userId, int n = 3)
+    {
+        try
+        {
+            var userInfo = await _userInfoRepo.GetByUserIdAsync(userId);
+            if (userInfo is null)
+                return BaseResponse<List<TopExerciseRecordDto>>.Fail(ErrorEnums.UserNotFound);
+
+            var records = await _recordRepo.GetTopByWeightAsync(userInfo.Id, n);
+            var dtos = records.Select(r => new TopExerciseRecordDto
+            {
+                ExerciseId    = r.ExerciseId,
+                ExerciseName  = r.Exercise.Name,
+                ExerciseNameRu = r.Exercise.NameRu,
+                BestWeightKg  = r.AchievedWeightKg ?? 0f,
+                BestReps      = r.AchievedReps
+            }).ToList();
+
+            return BaseResponse<List<TopExerciseRecordDto>>.Ok(dtos);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting top records for user {UserId}", userId);
+            return BaseResponse<List<TopExerciseRecordDto>>.Fail(ErrorEnums.UnknownError);
+        }
+    }
+
     private static ExerciseRecordDto ToDto(UserExerciseRecord r) => new()
     {
         Id = r.Id,

@@ -30,6 +30,22 @@ public class ExerciseRecordRepository : IExerciseRecordRepository
             .FirstOrDefaultAsync();
     }
 
+    public async Task<List<UserExerciseRecord>> GetTopByWeightAsync(Guid userInfoId, int n = 3)
+    {
+        var all = await _db.UserExerciseRecords
+            .Include(r => r.Exercise)
+            .Where(r => r.UserInfoId == userInfoId && r.AchievedWeightKg != null)
+            .OrderByDescending(r => r.AchievedWeightKg)
+            .ToListAsync();
+
+        return all
+            .GroupBy(r => r.ExerciseId)
+            .Select(g => g.First())
+            .OrderByDescending(r => r.AchievedWeightKg)
+            .Take(n)
+            .ToList();
+    }
+
     public async Task AddRangeAsync(List<UserExerciseRecord> records)
     {
         await _db.UserExerciseRecords.AddRangeAsync(records);

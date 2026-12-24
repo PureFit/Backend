@@ -41,4 +41,11 @@ public class ExerciseRecordController : BaseController
         var result = await _recordService.GetHistoryAsync(userId, exerciseId);
         return result.Success ? Ok(result) : HandleError(result);
     }
+
+    [HttpGet("top")]
+    public async Task<IActionResult> GetTopRecords([FromQuery] int n = 3)
+    {
+        var result = await _recordService.GetTopRecordsAsync(GetUserIdFromClaims(), n);
+        return result.Success ? Ok(result) : HandleError(result);
+    }
 }
