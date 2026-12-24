@@ -47,7 +47,12 @@ public class PlanRepository : IPlanRepository
 
     public async Task DeleteByIdAsync(Guid planId)
     {
-        // Сначала обнуляем CurrentWeekId (NoAction FK — нельзя удалить план пока он ссылается на WeekPlan)
+        // Обнуляем FK в UserInfos до удаления (NoAction — Postgres не делает это автоматически)
+        await _dbContext.UserInfos
+            .Where(ui => ui.CurrentPlanId == planId)
+            .ExecuteUpdateAsync(s => s.SetProperty(ui => ui.CurrentPlanId, (Guid?)null));
+
+        // Обнуляем CurrentWeekId (NoAction FK внутри AiPlans → WeekPlans)
         await _dbContext.AiPlans
             .Where(p => p.Id == planId)
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.CurrentWeekId, (Guid?)null));
