@@ -191,7 +191,19 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    db.Database.Migrate();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+    try
+    {
+        var pending = db.Database.GetPendingMigrations().ToList();
+        logger.LogInformation("Pending migrations ({Count}): {Migrations}", pending.Count, string.Join(", ", pending));
+        db.Database.Migrate();
+        logger.LogInformation("Migrations applied successfully.");
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "Migration failed.");
+        throw;
+    }
 }
 
 if (app.Environment.IsDevelopment())
