@@ -1158,7 +1158,7 @@ namespace Backend.Infrastructure.Migrations
                     b.HasOne("Backend.Core.Entities.TrainingRelated.WeekPlan", "CurrentWeek")
                         .WithMany()
                         .HasForeignKey("CurrentWeekId")
-                        .OnDelete(DeleteBehavior.NoAction);
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Backend.Core.Entities.UserInfo", "UserInfo")
                         .WithMany("Plans")
@@ -1277,7 +1277,8 @@ namespace Backend.Infrastructure.Migrations
 
                     b.HasOne("Backend.Core.Entities.TrainingRelated.TrainingSet", "TrainingSet")
                         .WithMany()
-                        .HasForeignKey("TrainingSetId");
+                        .HasForeignKey("TrainingSetId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Backend.Core.Entities.UserInfo", "UserInfo")
                         .WithMany("Sessions")

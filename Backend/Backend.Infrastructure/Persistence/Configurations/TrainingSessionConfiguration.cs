@@ -19,5 +19,11 @@ public class TrainingSessionConfiguration : IEntityTypeConfiguration<TrainingSes
                .WithOne(p => p.TrainingSession)
                .HasForeignKey<TrainingSession>(s => s.PlanTrainingId)
                .OnDelete(DeleteBehavior.SetNull);
+
+        // Привязка к тренировочному сету — опциональная, SetNull при удалении TrainingSet.
+        builder.HasOne(s => s.TrainingSet)
+               .WithMany()
+               .HasForeignKey(s => s.TrainingSetId)
+               .OnDelete(DeleteBehavior.SetNull);
     }
 }

@@ -28,11 +28,10 @@ public class AIPlanConfiguration : IEntityTypeConfiguration<AIPlan>
                .HasForeignKey(w => w.AIPlanId)
                .OnDelete(DeleteBehavior.Cascade);
 
-        // CurrentWeek — опциональная ссылка на одну из WeekPlan.
-        // NoAction чтобы избежать цикличного cascade delete.
+        // CurrentWeek — опциональная ссылка на одну из WeekPlan, SetNull при удалении.
         builder.HasOne(p => p.CurrentWeek)
                .WithMany()
                .HasForeignKey(p => p.CurrentWeekId)
-               .OnDelete(DeleteBehavior.NoAction);
+               .OnDelete(DeleteBehavior.SetNull);
     }
 }
