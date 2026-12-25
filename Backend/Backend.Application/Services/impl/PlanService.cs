@@ -499,7 +499,12 @@ public class PlanService : IPlanService
                         {
                             Id = t.TrainingSet.Id,
                             Name = t.TrainingSet.Name,
-                            ImageUrl = t.TrainingSet.ImageUrl,
+                            ImageUrl = t.TrainingSet.ImageUrl
+                                ?? t.TrainingSet.SetBlocks?
+                                    .OrderBy(b => b.Order)
+                                    .SelectMany(b => b.ExerciseEntries.OrderBy(e => e.Order))
+                                    .Select(e => e.Exercise != null ? (e.Exercise.ImageUrl ?? e.Exercise.GifUrl) : null)
+                                    .FirstOrDefault(u => u != null),
                             ExerciseCount = t.TrainingSet.SetBlocks?.Sum(b => b.ExerciseEntries?.Count ?? 0) ?? 0
                         },
                         IsCompleted = t.TrainingSession != null && t.TrainingSession.Status == Backend.Core.Enums.SessionStatus.Completed,
