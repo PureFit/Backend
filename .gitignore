@@ -443,6 +443,6 @@ FodyWeavers.xsd
 **/*.jpeg
 **/*.png
 **/*.webp
-**/*.gif
 
+!Backend/Backend/wwwroot/images/**
 !Backend/Backend/wwwroot/videos/*.gif

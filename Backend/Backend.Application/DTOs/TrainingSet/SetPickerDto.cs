@@ -4,6 +4,9 @@ public class SetPickerDto
 {
     public Guid Id { get; set; }
     public string Name { get; set; } = null!;
+    public string? ImageUrl { get; set; }
+    public int ExerciseCount { get; set; }
+    public int EstimatedDurationMinutes { get; set; }
     public List<BlockPickerDto> SetBlocks { get; set; } = [];
 }
 

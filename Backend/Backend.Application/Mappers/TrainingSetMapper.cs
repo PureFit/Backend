@@ -37,7 +37,7 @@ public static class TrainingSetMapper
         Id = entry.Id,
         ExerciseId = entry.ExerciseId,
         ExerciseName = entry.Exercise?.Name,
-        ExerciseImageUrl = entry.Exercise?.ImageUrl ?? entry.Exercise?.GifUrl,
+        ExerciseImageUrl = entry.Exercise?.GifUrl ?? entry.Exercise?.ImageUrl,
         ExerciseTypeId = entry.ExerciseTypeId,
         Order = entry.Order,
         Reps = entry.Reps,

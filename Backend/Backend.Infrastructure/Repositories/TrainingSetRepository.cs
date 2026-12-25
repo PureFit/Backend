@@ -110,6 +110,16 @@ public class TrainingSetRepository : ITrainingSetRepository
             {
                 Id = s.Id,
                 Name = s.Name,
+                ImageUrl = s.ImageUrl,
+                ExerciseCount = s.SetBlocks.SelectMany(b => b.ExerciseEntries).Count(),
+                EstimatedDurationMinutes = (int)Math.Max(1,
+                    s.SetBlocks.Sum(b =>
+                        b.ExerciseEntries.Sum(e =>
+                            (e.DurationSeconds ?? (e.Reps ?? 10) * 3) + e.RestAfterCurrentEntrySeconds
+                        ) * b.SetsCount
+                        + b.RestBetweenSetsSeconds * Math.Max(0, b.SetsCount - 1)
+                        + b.RestAfterBlockSeconds
+                    ) / 60.0),
                 SetBlocks = s.SetBlocks
                     .OrderBy(b => b.Order)
                     .Select(b => new BlockPickerDto { Id = b.Id, Name = b.Name, Order = b.Order, ExercisesCount = b.ExerciseEntries.Count })

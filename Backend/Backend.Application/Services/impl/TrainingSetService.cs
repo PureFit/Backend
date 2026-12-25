@@ -425,6 +425,22 @@ public class TrainingSetService : ITrainingSetService
             if (request.RestAfterCurrentEntrySeconds.HasValue) entryDb.RestAfterCurrentEntrySeconds = request.RestAfterCurrentEntrySeconds.Value;
             if (request.Order.HasValue) entryDb.Order = request.Order.Value;
 
+            if (request.Intervals != null)
+            {
+                entryDb.Intervals.Clear();
+                entryDb.Intervals.AddRange(request.Intervals.Select((iv, idx) => new ExerciseInterval
+                {
+                    Id = Guid.NewGuid(),
+                    Order = idx + 1,
+                    Reps = iv.Reps,
+                    DurationSeconds = iv.DurationSeconds,
+                    DistanceMeters = iv.DistanceMeters,
+                    WeightKg = iv.WeightKg,
+                    SpeedKmh = iv.SpeedKmh,
+                    ExerciseEntryId = entryDb.Id
+                }));
+            }
+
             await _repo.UpdateEntryAsync(entryDb);
 
             return BaseResponse<bool>.Ok(true);

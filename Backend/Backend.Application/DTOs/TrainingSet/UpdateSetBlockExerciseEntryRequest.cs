@@ -10,4 +10,5 @@ public class UpdateSetBlockExerciseEntryRequest
     public float? SpeedKmh { get; set; }
     public int? RestAfterCurrentEntrySeconds { get; set; }
     public int? Order { get; set; }
+    public List<AddIntervalRequest>? Intervals { get; set; }
 }

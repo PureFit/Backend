@@ -8,7 +8,8 @@ public enum PlanStatus
     Completed = 3,
     Paused = 4,
     Archived = 5,
-    SkeletonReady = 6
+    SkeletonReady = 6,
+    ExercisesReady = 7
 }
 
 public enum PlanType
