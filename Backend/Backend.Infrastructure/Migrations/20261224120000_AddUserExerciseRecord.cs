@@ -15,61 +15,47 @@ namespace Backend.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.CreateTable(
-                name: "UserExerciseRecords",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "uuid", nullable: false),
-                    UserInfoId = table.Column<Guid>(type: "uuid", nullable: false),
-                    ExerciseId = table.Column<Guid>(type: "uuid", nullable: false),
-                    Date = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    AchievedWeightKg = table.Column<float>(type: "real", nullable: true),
-                    AchievedReps = table.Column<int>(type: "integer", nullable: true),
-                    AchievedDurationSeconds = table.Column<int>(type: "integer", nullable: true),
-                    RealOneRepMaxKg = table.Column<float>(type: "real", nullable: true),
-                    EstimatedOneRepMaxKg = table.Column<float>(type: "real", nullable: true),
-                    TrainingSessionId = table.Column<Guid>(type: "uuid", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_UserExerciseRecords", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_UserExerciseRecords_Exercises_ExerciseId",
-                        column: x => x.ExerciseId,
-                        principalTable: "Exercises",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_UserExerciseRecords_TrainingSessions_TrainingSessionId",
-                        column: x => x.TrainingSessionId,
-                        principalTable: "TrainingSessions",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
-                    table.ForeignKey(
-                        name: "FK_UserExerciseRecords_UserInfos_UserInfoId",
-                        column: x => x.UserInfoId,
-                        principalTable: "UserInfos",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                });
+            migrationBuilder.Sql(@"
+CREATE TABLE IF NOT EXISTS ""UserExerciseRecords"" (
+    ""Id"" uuid NOT NULL,
+    ""UserInfoId"" uuid NOT NULL,
+    ""ExerciseId"" uuid NOT NULL,
+    ""Date"" timestamp with time zone NOT NULL,
+    ""AchievedWeightKg"" real,
+    ""AchievedReps"" integer,
+    ""AchievedDurationSeconds"" integer,
+    ""RealOneRepMaxKg"" real,
+    ""EstimatedOneRepMaxKg"" real,
+    ""TrainingSessionId"" uuid,
+    CONSTRAINT ""PK_UserExerciseRecords"" PRIMARY KEY (""Id"")
+);");
 
-            migrationBuilder.CreateIndex(
-                name: "IX_UserExerciseRecords_ExerciseId",
-                table: "UserExerciseRecords",
-                column: "ExerciseId");
+            migrationBuilder.Sql(@"
+DO $$ BEGIN
+    ALTER TABLE ""UserExerciseRecords"" ADD CONSTRAINT ""FK_UserExerciseRecords_Exercises_ExerciseId""
+        FOREIGN KEY (""ExerciseId"") REFERENCES ""Exercises""(""Id"") ON DELETE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;");
 
-            migrationBuilder.CreateIndex(
-                name: "IX_UserExerciseRecords_TrainingSessionId",
-                table: "UserExerciseRecords",
-                column: "TrainingSessionId");
+            migrationBuilder.Sql(@"
+DO $$ BEGIN
+    ALTER TABLE ""UserExerciseRecords"" ADD CONSTRAINT ""FK_UserExerciseRecords_TrainingSessions_TrainingSessionId""
+        FOREIGN KEY (""TrainingSessionId"") REFERENCES ""TrainingSessions""(""Id"") ON DELETE SET NULL;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;");
 
-            migrationBuilder.CreateIndex(
-                name: "IX_UserExerciseRecords_UserInfoId",
-                table: "UserExerciseRecords",
-                column: "UserInfoId");
+            migrationBuilder.Sql(@"
+DO $$ BEGIN
+    ALTER TABLE ""UserExerciseRecords"" ADD CONSTRAINT ""FK_UserExerciseRecords_UserInfos_UserInfoId""
+        FOREIGN KEY (""UserInfoId"") REFERENCES ""UserInfos""(""Id"") ON DELETE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;");
+
+            migrationBuilder.Sql(@"CREATE INDEX IF NOT EXISTS ""IX_UserExerciseRecords_ExerciseId"" ON ""UserExerciseRecords"" (""ExerciseId"");");
+            migrationBuilder.Sql(@"CREATE INDEX IF NOT EXISTS ""IX_UserExerciseRecords_TrainingSessionId"" ON ""UserExerciseRecords"" (""TrainingSessionId"");");
+            migrationBuilder.Sql(@"CREATE INDEX IF NOT EXISTS ""IX_UserExerciseRecords_UserInfoId"" ON ""UserExerciseRecords"" (""UserInfoId"");");
         }
 
-        /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(name: "UserExerciseRecords");

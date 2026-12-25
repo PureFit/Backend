@@ -14,26 +14,11 @@ namespace Backend.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<string>(
-                name: "NameRu",
-                table: "BodyParts",
-                type: "text",
-                nullable: true);
-
-            migrationBuilder.AddColumn<string>(
-                name: "NameRu",
-                table: "Muscles",
-                type: "text",
-                nullable: true);
-
-            migrationBuilder.AddColumn<string>(
-                name: "NameRu",
-                table: "Equipments",
-                type: "text",
-                nullable: true);
+            migrationBuilder.Sql(@"ALTER TABLE ""BodyParts"" ADD COLUMN IF NOT EXISTS ""NameRu"" text;");
+            migrationBuilder.Sql(@"ALTER TABLE ""Muscles"" ADD COLUMN IF NOT EXISTS ""NameRu"" text;");
+            migrationBuilder.Sql(@"ALTER TABLE ""Equipments"" ADD COLUMN IF NOT EXISTS ""NameRu"" text;");
         }
 
-        /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropColumn(name: "NameRu", table: "BodyParts");

@@ -14,23 +14,10 @@ namespace Backend.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            // Add SkeletonWeeksJson to AiPlans
-            migrationBuilder.AddColumn<string>(
-                name: "SkeletonWeeksJson",
-                table: "AiPlans",
-                type: "jsonb",
-                nullable: true);
-
-            // Add LoadPercent to WeekPlans (default 50)
-            migrationBuilder.AddColumn<int>(
-                name: "LoadPercent",
-                table: "WeekPlans",
-                type: "integer",
-                nullable: false,
-                defaultValue: 50);
+            migrationBuilder.Sql(@"ALTER TABLE ""AiPlans"" ADD COLUMN IF NOT EXISTS ""SkeletonWeeksJson"" jsonb;");
+            migrationBuilder.Sql(@"ALTER TABLE ""WeekPlans"" ADD COLUMN IF NOT EXISTS ""LoadPercent"" integer NOT NULL DEFAULT 50;");
         }
 
-        /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropColumn(name: "SkeletonWeeksJson", table: "AiPlans");

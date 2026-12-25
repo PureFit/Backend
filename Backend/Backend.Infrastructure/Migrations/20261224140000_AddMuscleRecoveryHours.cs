@@ -14,22 +14,10 @@ namespace Backend.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<int>(
-                name: "RecoveryHoursMin",
-                table: "Muscles",
-                type: "integer",
-                nullable: false,
-                defaultValue: 48);
-
-            migrationBuilder.AddColumn<int>(
-                name: "RecoveryHoursMax",
-                table: "Muscles",
-                type: "integer",
-                nullable: false,
-                defaultValue: 72);
+            migrationBuilder.Sql(@"ALTER TABLE ""Muscles"" ADD COLUMN IF NOT EXISTS ""RecoveryHoursMin"" integer NOT NULL DEFAULT 48;");
+            migrationBuilder.Sql(@"ALTER TABLE ""Muscles"" ADD COLUMN IF NOT EXISTS ""RecoveryHoursMax"" integer NOT NULL DEFAULT 72;");
         }
 
-        /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropColumn(name: "RecoveryHoursMin", table: "Muscles");
