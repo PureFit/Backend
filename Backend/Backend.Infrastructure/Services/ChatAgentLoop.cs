@@ -23,6 +23,8 @@ public class ChatAgentLoop : IChatAgentLoop
         _logger         = logger;
     }
 
+    private const int MaxIterations = 8;
+
     public async Task<AgentLoopResult> RunAsync(
         List<ChatMessageDto> messages,
         IReadOnlyList<ToolDefinition> tools,
@@ -44,6 +46,18 @@ public class ChatAgentLoop : IChatAgentLoop
             if (!response.HasToolCalls)
             {
                 _logger.LogInformation("[CHAT] iter={Iter} → no tool calls, returning answer. tokens={Tokens}", iteration, totalTokens);
+                break;
+            }
+
+            if (iteration >= MaxIterations)
+            {
+                _logger.LogWarning("[CHAT] iter={Iter} → max iterations reached, forcing stop", iteration);
+                // Force a final answer without tools
+                messages.Add(new ChatMessageDto { Role = "assistant", ToolCalls = response.ToolCalls });
+                messages.Add(new ChatMessageDto { Role = "user", Content = "Enough tool calls. Summarize what you found and answer directly without calling any more tools." });
+                var finalPrompt = _promptBuilder.Build(messages, []);
+                response = await _aiService.ChatAsync(finalPrompt);
+                totalTokens += response.TokensUsed;
                 break;
             }
 
