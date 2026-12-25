@@ -1273,7 +1273,7 @@ namespace Backend.Infrastructure.Migrations
                     b.HasOne("Backend.Core.Entities.TrainingRelated.PlanTraining", "PlanTraining")
                         .WithOne("TrainingSession")
                         .HasForeignKey("Backend.Core.Entities.TrainingRelated.TrainingSession", "PlanTrainingId")
-                        .OnDelete(DeleteBehavior.NoAction);
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Backend.Core.Entities.TrainingRelated.TrainingSet", "TrainingSet")
                         .WithMany()

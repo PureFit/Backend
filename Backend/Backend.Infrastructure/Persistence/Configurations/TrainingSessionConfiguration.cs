@@ -14,10 +14,10 @@ public class TrainingSessionConfiguration : IEntityTypeConfiguration<TrainingSes
                .HasForeignKey(s => s.UserInfoId)
                .OnDelete(DeleteBehavior.Cascade);
 
-        // Привязка к плановой тренировке — опциональная.
+        // Привязка к плановой тренировке — опциональная, SetNull при удалении PlanTraining.
         builder.HasOne(s => s.PlanTraining)
                .WithOne(p => p.TrainingSession)
                .HasForeignKey<TrainingSession>(s => s.PlanTrainingId)
-               .OnDelete(DeleteBehavior.NoAction);
+               .OnDelete(DeleteBehavior.SetNull);
     }
 }
