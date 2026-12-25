@@ -74,8 +74,14 @@ public class ExerciseSlotResolver : IExerciseSlotResolver
 
     private async Task<ExerciseEntryFullDto> ResolveSlotAsync(ExerciseSlotDto slot, List<string> equipment)
     {
-        var vec     = await _embeddingClient.EmbedAsync(slot.SlotDescription, EmbeddingTaskType.RetrievalQuery);
+        var vec = await _embeddingClient.EmbedAsync(slot.SlotDescription, EmbeddingTaskType.RetrievalQuery);
+
+        // Уровень 1: с фильтром по оборудованию
         var matches = await _exerciseRepository.SearchByEmbeddingAsync(vec, equipment, topN: 1);
+
+        // Уровень 2: без фильтра по оборудованию (bodyweight / что угодно)
+        if (matches.Count == 0)
+            matches = await _exerciseRepository.SearchByEmbeddingAsync(vec, [], topN: 1);
 
         var exerciseId = matches.FirstOrDefault()?.Id
             ?? throw new InvalidOperationException($"No exercise found for slot: {slot.SlotDescription}");
