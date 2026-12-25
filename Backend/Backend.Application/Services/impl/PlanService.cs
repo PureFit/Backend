@@ -48,7 +48,16 @@ public class PlanService : IPlanService
             return BaseResponse<bool>.Fail(ErrorEnums.UserNotFound);
 
         if (userInfo.CurrentPlanId != null)
-            return BaseResponse<bool>.Fail(ErrorEnums.PlanAlreadyExists);
+        {
+            var existingStatus = await _planRepository.GetStatusByIdAsync(userInfo.CurrentPlanId.Value);
+            if (existingStatus == PlanStatus.Active || existingStatus == PlanStatus.Completed || existingStatus == PlanStatus.Paused)
+                return BaseResponse<bool>.Fail(ErrorEnums.PlanAlreadyExists);
+
+            // Generating/Failed/SkeletonReady — зависший или упавший план, чистим и продолжаем
+            await _planRepository.DeleteByIdAsync(userInfo.CurrentPlanId.Value);
+            userInfo.CurrentPlanId = null;
+            await _userInfoRepository.UpdateAsync(userInfo);
+        }
 
         // ── Создаём placeholder сразу, чтобы клиент мог поллить статус ──────────
         if (!Enum.TryParse<PlanType>(request.PlanType, true, out var planTypeEarly))
