@@ -1,10 +1,14 @@
+using Backend.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
 namespace Backend.Infrastructure.Migrations
 {
-    /// <inheritdoc />
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261225120000_FixCurrentPlanIdSetNull")]
     public partial class FixCurrentPlanIdSetNull : Migration
     {
         /// <inheritdoc />
