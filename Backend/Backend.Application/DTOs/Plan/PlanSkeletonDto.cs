@@ -14,6 +14,7 @@ public class PlanSkeletonDto
 public class SkeletonWeekDto
 {
     public int WeekNumber { get; set; }
+    public string Alias { get; set; } = "";
     public string Description { get; set; } = null!;
     public int LoadPercent { get; set; } = 50;
     public List<SkeletonTrainingDto> Trainings { get; set; } = [];

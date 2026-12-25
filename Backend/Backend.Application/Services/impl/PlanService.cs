@@ -104,6 +104,7 @@ public class PlanService : IPlanService
         var skeletonWeeks = skeletonResult.Data.Weeks.Select(w => new PlanWeekSkeletonDto
         {
             WeekNumber  = w.WeekNumber,
+            Alias       = w.Alias,
             Description = w.Description,
             LoadPercent = w.LoadPercent,
             StartDate   = today.AddDays((w.WeekNumber - 1) * 7).ToString("yyyy-MM-dd"),

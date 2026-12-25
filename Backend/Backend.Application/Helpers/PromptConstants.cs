@@ -28,6 +28,10 @@ public static class PromptConstants
         - Return ONLY valid JSON matching the schema below, no extra text.
         - CRITICAL: Keep JSON compact. Omit null fields entirely. Keep descriptions under 20 words.
 
+        For each week, set "alias" — a short 1-2 word phase label in Russian.
+        Examples: "База", "Сила", "Пик", "Спад", "Адаптация", "Объём", "Восстановление", "Финал".
+        Match the alias to the actual training phase: base → "База", strength peak → "Пик", deload → "Спад", etc.
+
         Response JSON schema:
         {
           "name": "string",
@@ -35,6 +39,7 @@ public static class PromptConstants
           "weeks": [
             {
               "weekNumber": 1,
+              "alias": "База",
               "description": "string",
               "loadPercent": 70,
               "trainings": [
