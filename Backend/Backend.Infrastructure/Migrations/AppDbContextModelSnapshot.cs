@@ -769,6 +769,11 @@ namespace Backend.Infrastructure.Migrations
                     b.Property<Guid>("AIPlanId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Alias")
+                        .IsRequired()
+                        .HasDefaultValue("")
+                        .HasColumnType("text");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(500)

@@ -126,6 +126,10 @@ public class PlanService : IPlanService
             return BaseResponse<bool>.Fail(ErrorEnums.PlanGenerationFailed);
         }
 
+        // Упражнения подобраны — сообщаем клиенту, финальная сборка ещё идёт
+        placeholder.Status = PlanStatus.ExercisesReady;
+        await _planRepository.UpdateAsync(placeholder);
+
         var scheduled = await _planScheduler.ScheduleAsync(resolveResult.Data, userId, request.SessionDurationMinutes);
 
         var briefs = await _cacheService.GetAsync<List<ExerciseBrief>>(CacheKeys.ExercisesBrief)
@@ -134,6 +138,14 @@ public class PlanService : IPlanService
         var exerciseTypeMap = briefs.ToDictionary(b => b.Id, b => b.Types);
 
         var plan = MapToAIPlan(scheduled, request, userInfo, exerciseTypeMap);
+
+        // Assign aliases from skeleton
+        var aliasMap = skeletonResult.Data.Weeks.ToDictionary(w => w.WeekNumber, w => w.Alias);
+        foreach (var weekPlan in plan.WeekPlans)
+        {
+            if (aliasMap.TryGetValue(weekPlan.NumberInPlan, out var alias))
+                weekPlan.Alias = alias;
+        }
 
         var totalEntries = plan.WeekPlans.SelectMany(w => w.PlanTrainings)
             .SelectMany(t => t.TrainingSet.SetBlocks)
@@ -251,7 +263,7 @@ public class PlanService : IPlanService
             return BaseResponse<PlanStatusDto>.Ok(new PlanStatusDto { Status = "None" });
 
         List<PlanWeekSkeletonDto>? skeletonWeeks = null;
-        if (plan.Status == PlanStatus.SkeletonReady && plan.SkeletonWeeksJson != null)
+        if ((plan.Status == PlanStatus.SkeletonReady || plan.Status == PlanStatus.ExercisesReady) && plan.SkeletonWeeksJson != null)
         {
             skeletonWeeks = JsonSerializer.Deserialize<List<PlanWeekSkeletonDto>>(plan.SkeletonWeeksJson);
         }
@@ -469,6 +481,7 @@ public class PlanService : IPlanService
                 Id = w.Id,
                 WeekNumber = w.NumberInPlan,
                 Description = w.Description,
+                Alias = w.Alias,
                 LoadPercent = w.LoadPercent,
                 StartDate = w.StartDate.ToString("yyyy-MM-dd"),
                 EndDate = w.EndDate.ToString("yyyy-MM-dd"),
@@ -485,7 +498,9 @@ public class PlanService : IPlanService
                         TrainingSet = t.TrainingSet == null ? null : new TrainingSetSummaryDto
                         {
                             Id = t.TrainingSet.Id,
-                            Name = t.TrainingSet.Name
+                            Name = t.TrainingSet.Name,
+                            ImageUrl = t.TrainingSet.ImageUrl,
+                            ExerciseCount = t.TrainingSet.SetBlocks?.Sum(b => b.ExerciseEntries?.Count ?? 0) ?? 0
                         },
                         IsCompleted = t.TrainingSession != null && t.TrainingSession.Status == Backend.Core.Enums.SessionStatus.Completed,
                         CompletedSessionId = t.TrainingSession != null && t.TrainingSession.Status == Backend.Core.Enums.SessionStatus.Completed

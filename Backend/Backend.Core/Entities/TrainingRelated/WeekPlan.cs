@@ -25,6 +25,8 @@ public List<PlanTraining> PlanTrainings { get; set; } = [];
 
         public int LoadPercent { get; set; } = 50;
 
+        public string Alias { get; set; } = "";
+
         public Guid AIPlanId { get; set; }
         public AIPlan AIPlan { get; set; } = null!;
     }

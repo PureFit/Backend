@@ -17,6 +17,7 @@ public class WeekPlanDto
     public Guid Id { get; set; }
     public int WeekNumber { get; set; }
     public string Description { get; set; } = null!;
+    public string Alias { get; set; } = "";
     public string StartDate { get; set; } = null!;
     public string EndDate { get; set; } = null!;
     public string WeekStatus { get; set; } = null!;
@@ -65,4 +66,6 @@ public class TrainingSetSummaryDto
 {
     public Guid Id { get; set; }
     public string Name { get; set; } = null!;
+    public string? ImageUrl { get; set; }
+    public int ExerciseCount { get; set; }
 }
