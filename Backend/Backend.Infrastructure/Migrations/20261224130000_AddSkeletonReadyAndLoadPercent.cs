@@ -1,10 +1,14 @@
+using Backend.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
 namespace Backend.Infrastructure.Migrations
 {
-    /// <inheritdoc />
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261224130000_AddSkeletonReadyAndLoadPercent")]
     public partial class AddSkeletonReadyAndLoadPercent : Migration
     {
         /// <inheritdoc />

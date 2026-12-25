@@ -1,11 +1,15 @@
 using System;
+using Backend.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
 namespace Backend.Infrastructure.Migrations
 {
-    /// <inheritdoc />
+    [DbContext(typeof(AppDbContext))]
+    [Migration("20261224120000_AddUserExerciseRecord")]
     public partial class AddUserExerciseRecord : Migration
     {
         /// <inheritdoc />
