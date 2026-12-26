@@ -458,7 +458,7 @@ public class WorkoutLoadService : IWorkoutLoadService
         };
     }
 
-    private static WorkoutLoadAiResponse? ParseAndValidate(string raw, TrainingSet workout)
+    private WorkoutLoadAiResponse? ParseAndValidate(string raw, TrainingSet workout)
     {
         try
         {
@@ -473,25 +473,30 @@ public class WorkoutLoadService : IWorkoutLoadService
             var doc = JsonSerializer.Deserialize<WorkoutLoadAiResponse>(json, _jsonOpts);
             if (doc is null) return null;
 
-            // Validate overall range
-            if (doc.Overall < 0 || doc.Overall > 100) return null;
+            // Clamp overall to valid range instead of rejecting
+            doc.Overall = Math.Clamp(doc.Overall, 0, 100);
 
-            // Validate muscles: must reference muscles from exercises in the workout
+            if (doc.Muscles is null || doc.Muscles.Count == 0)
+                return null;
+
+            // Keep all muscles with valid id and load range, even if not strictly
+            // in the workout's catalog muscles. AI may return group-level names
+            // or slightly different names. Log unknown ones.
             var allowedMuscleNames = workout.SetBlocks
                 .SelectMany(b => b.ExerciseEntries)
                 .SelectMany(e => e.Exercise.ExerciseMuscles)
                 .Select(em => em.Muscle.Name.ToLowerInvariant())
                 .ToHashSet();
 
-            if (doc.Muscles is null || doc.Muscles.Count == 0 || allowedMuscleNames.Count == 0)
-                return null;
-
-            // Filter muscles: only keep recognized ones, clamp load
-            var validMuscles = doc.Muscles
-                .Where(m => !string.IsNullOrEmpty(m.Id) &&
-                            allowedMuscleNames.Contains(m.Id.ToLowerInvariant()) &&
-                            m.Load >= 0 && m.Load <= 100)
-                .ToList();
+            var validMuscles = new List<AiMuscleLoad>();
+            foreach (var m in doc.Muscles)
+            {
+                if (string.IsNullOrEmpty(m.Id)) continue;
+                m.Load = Math.Clamp(m.Load, 0, 100);
+                if (!allowedMuscleNames.Contains(m.Id.ToLowerInvariant()))
+                    _logger.LogWarning("WorkoutLoad: AI returned unknown muscle '{Muscle}' for workout, keeping anyway", m.Id);
+                validMuscles.Add(m);
+            }
 
             if (validMuscles.Count == 0)
                 return null;
