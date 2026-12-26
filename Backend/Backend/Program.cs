@@ -116,6 +116,7 @@ builder.Services.AddHttpClient<GoogleOAuthService>();
 
 builder.Services.AddScoped<IExerciseService, ExerciseService>();
 builder.Services.AddScoped<IExerciseRepository, ExerciseRepository>();
+builder.Services.AddScoped<IExerciseAiEvaluator, ExerciseAiEvaluatorService>();
 
 builder.Services.AddScoped<ISvgManipulationService, SvgManipulationService>();
 builder.Services.AddScoped<IMuscleVisualizationService, MuscleVisualizationService>();

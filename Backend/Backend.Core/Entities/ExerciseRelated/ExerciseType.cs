@@ -24,4 +24,15 @@ public class ExerciseType
 
     public Guid ExerciseId { get; set; }
     public Exercise Exercise { get; set; } = null!;
+
+    // AI-assigned values (evaluated once, used for workout load calculation)
+    public int? AiDifficulty { get; set; }
+
+    /// <summary>JSON array of {id, share} objects, shares sum to 100.</summary>
+    public string? AiMuscleSharesJson { get; set; }
+
+    public int? AiPromptVersion { get; set; }
+    public string? AiModel { get; set; }
+    public DateTime? AiEvaluatedAt { get; set; }
+    public bool AiVerifiedByHuman { get; set; } = false;
 }

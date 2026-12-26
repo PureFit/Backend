@@ -266,6 +266,25 @@ namespace Backend.Infrastructure.Migrations
                     b.Property<float?>("ReferenceSpeedKmh")
                         .HasColumnType("real");
 
+                    b.Property<int?>("AiDifficulty")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("AiMuscleSharesJson")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("AiPromptVersion")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("AiModel")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("AiEvaluatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("AiVerifiedByHuman")
+                        .HasDefaultValue(false)
+                        .HasColumnType("boolean");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ExerciseId");
