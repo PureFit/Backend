@@ -22,6 +22,7 @@ public class WorkoutLoadDto
 
 public class MuscleLoadItem
 {
+    /// <summary>Canonical muscle ID, e.g. "pectoralis_major_sternal_head".</summary>
     public string Id { get; set; } = null!;
     public int Load { get; set; }
 }

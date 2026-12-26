@@ -169,7 +169,7 @@ public class RecoveryService : IRecoveryService
             var now = DateTime.UtcNow;
             foreach (var muscle in parsed.Muscles)
             {
-                var fullRecoveryHours = RecoveryConfig.GetFullRecoveryHours(muscle.Id);
+                var fullRecoveryHours = MuscleRegistry.GetRecoveryHours(muscle.Id);
                 await UpsertRecoveryStateAsync(userId, muscle.Id, muscle.Fatigue, workoutEndedAt, fullRecoveryHours, parsed.Approximate, now);
             }
 
@@ -183,7 +183,7 @@ public class RecoveryService : IRecoveryService
                     // Muscle not worked: AI rule 3 says return same fatigue as fatigueBefore.
                     // We store the decayed fatigue-before as the new state so the client's
                     // countdown continues from where it left off.
-                    var fullRecoveryHours = RecoveryConfig.GetFullRecoveryHours(muscleId);
+                    var fullRecoveryHours = MuscleRegistry.GetRecoveryHours(muscleId);
                     await UpsertRecoveryStateAsync(userId, muscleId, fatigue, workoutEndedAt, fullRecoveryHours, false, now);
                 }
             }
@@ -246,7 +246,8 @@ public class RecoveryService : IRecoveryService
         var dict = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
         foreach (var state in states)
         {
-            var decayed = RecoveryConfig.ApplyDecay(state.Fatigue, state.WorkoutEndedAt, state.FullRecoveryHours, atTime);
+            var hoursElapsed = (float)(atTime - state.WorkoutEndedAt).TotalHours;
+            var decayed = Math.Max(0f, state.Fatigue - hoursElapsed / state.FullRecoveryHours * 100f);
             dict[state.MuscleId] = decayed;
         }
         return dict;

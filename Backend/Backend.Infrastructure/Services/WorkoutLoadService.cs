@@ -397,7 +397,7 @@ public class WorkoutLoadService : IWorkoutLoadService
                 overall: difficulty of the entire workout.
                 summary: one sentence up to 90 chars, in English, addressing "you", no medical advice.
 
-                Schema: {"overall": 64, "muscles": [{"id": "chest", "load": 78}], "summary": "...", "approximate": false}
+                Schema: {"overall": 64, "muscles": [{"id": "pectoralis_major_sternal_head", "load": 78}], "summary": "...", "approximate": false}
                 """,
             UserMessage = userMessage,
             RequireJsonResponse = true
@@ -473,28 +473,29 @@ public class WorkoutLoadService : IWorkoutLoadService
             if (doc.Muscles is null || doc.Muscles.Count == 0)
                 return null;
 
-            // Resolve all muscle IDs through MuscleRegistry to canonical SVG region IDs.
+            // Resolve all muscle IDs through MuscleRegistry and store canonical IDs.
+            // Aggregation into groups is done at display time (server or client).
             var validMuscles = new List<AiMuscleLoad>();
             foreach (var m in doc.Muscles)
             {
                 if (string.IsNullOrEmpty(m.Id)) continue;
                 m.Load = Math.Clamp(m.Load, 0, 100);
 
-                // Resolve through MuscleRegistry to get canonical SVG region
                 var resolved = MuscleRegistry.Resolve(m.Id);
-                if (resolved != null && !string.IsNullOrEmpty(resolved.SvgRegion))
+                if (resolved != null)
                 {
-                    m.Id = resolved.SvgRegion;  // Store SVG region ID for consistency
+                    m.Id = resolved.Id;  // Store canonical underscore ID
                 }
-                else if (resolved == null)
+                else
                 {
-                    _logger.LogWarning("WorkoutLoad: AI returned unknown muscle '{Muscle}', keeping raw", m.Id);
+                    _logger.LogWarning("WorkoutLoad: AI returned unknown muscle '{Muscle}', dropping", m.Id);
+                    continue;
                 }
 
                 validMuscles.Add(m);
             }
 
-            // Merge duplicates (multiple muscles may map to same SVG region): take MAX
+            // Deduplicate: if AI returned the same canonical ID twice, keep MAX
             validMuscles = validMuscles
                 .GroupBy(m => m.Id, StringComparer.OrdinalIgnoreCase)
                 .Select(g => new AiMuscleLoad { Id = g.Key, Load = g.Max(m => m.Load) })
