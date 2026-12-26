@@ -45,6 +45,7 @@ public static class TrainingSetMapper
         DistanceMeters = entry.DistanceMeters,
         WeightKg = entry.WeightKg,
         SpeedKmh = entry.SpeedKmh,
+        Intensity = entry.Intensity,
         RestAfterCurrentEntrySeconds = entry.RestAfterCurrentEntrySeconds,
         Intervals = entry.Intervals.Select(i => new ExerciseIntervalResponse
         {

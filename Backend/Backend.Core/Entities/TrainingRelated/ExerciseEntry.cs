@@ -20,6 +20,9 @@ namespace Backend.Core.Entities.TrainingRelated
         public float? WeightKg { get; set; }
         public float? SpeedKmh { get; set; }
 
+        /// <summary>Intensity level for DurationOnly cardio: 1=Easy, 2=Medium, 3=Hard.</summary>
+        public int? Intensity { get; set; }
+
         public int RestAfterCurrentEntrySeconds { get; set; }
 
         public List<ExerciseInterval> Intervals { get; set; } = [];

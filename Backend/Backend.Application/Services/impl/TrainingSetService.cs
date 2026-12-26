@@ -355,6 +355,7 @@ public class TrainingSetService : ITrainingSetService
                 DistanceMeters = request.DistanceMeters,
                 WeightKg = request.WeightKg,
                 SpeedKmh = request.SpeedKmh,
+                Intensity = request.Intensity,
                 RestAfterCurrentEntrySeconds = request.RestAfterCurrentEntrySeconds,
                 Order = nextOrder,
                 Intervals = request.Intervals.Select((iv, idx) => new ExerciseInterval
@@ -422,6 +423,7 @@ public class TrainingSetService : ITrainingSetService
             if (request.DistanceMeters.HasValue) entryDb.DistanceMeters = request.DistanceMeters;
             if (request.WeightKg.HasValue) entryDb.WeightKg = request.WeightKg;
             if (request.SpeedKmh.HasValue) entryDb.SpeedKmh = request.SpeedKmh;
+            if (request.Intensity.HasValue) entryDb.Intensity = request.Intensity;
             if (request.RestAfterCurrentEntrySeconds.HasValue) entryDb.RestAfterCurrentEntrySeconds = request.RestAfterCurrentEntrySeconds.Value;
             if (request.Order.HasValue) entryDb.Order = request.Order.Value;
 

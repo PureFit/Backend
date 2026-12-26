@@ -13,6 +13,8 @@ public class AddExerciseEntryToSetBlockRequest
     public float? DistanceMeters { get; set; }
     public float? WeightKg { get; set; }
     public float? SpeedKmh { get; set; }
+    /// <summary>Intensity for DurationOnly cardio: 1=Easy, 2=Medium, 3=Hard.</summary>
+    public int? Intensity { get; set; }
     public int RestAfterCurrentEntrySeconds { get; set; }
     public List<AddIntervalRequest> Intervals { get; set; } = [];
 }
