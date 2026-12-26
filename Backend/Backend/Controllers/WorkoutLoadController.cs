@@ -34,9 +34,12 @@ public class WorkoutLoadController : BaseController
     }
 
     /// <summary>
-    /// Manually trigger (re-trigger) AI load calculation.
-    /// Used by Android "Повторить" retry button.
+    /// Trigger (re-trigger) AI load calculation.
+    /// Call this when user exits edit mode OR to retry after failure.
+    /// POST /api/workout-load/{id}/recalculate
+    /// POST /api/workout-load/{id}/trigger  (alias, kept for backwards compat)
     /// </summary>
+    [HttpPost("{workoutId}/recalculate")]
     [HttpPost("{workoutId}/trigger")]
     public async Task<IActionResult> TriggerLoad(Guid workoutId)
     {

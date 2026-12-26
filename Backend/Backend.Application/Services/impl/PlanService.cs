@@ -19,6 +19,7 @@ public class PlanService : IPlanService
     private readonly ICacheService _cacheService;
     private readonly IExerciseRepository _exerciseRepository;
     private readonly IAchievementService _achievementService;
+    private readonly IWorkoutLoadService _workoutLoadService;
     private readonly ILogger<PlanService> _logger;
 
     public PlanService(
@@ -29,6 +30,7 @@ public class PlanService : IPlanService
         ICacheService cacheService,
         IExerciseRepository exerciseRepository,
         IAchievementService achievementService,
+        IWorkoutLoadService workoutLoadService,
         ILogger<PlanService> logger)
     {
         _userInfoRepository = userInfoRepository;
@@ -38,6 +40,7 @@ public class PlanService : IPlanService
         _cacheService = cacheService;
         _exerciseRepository = exerciseRepository;
         _achievementService = achievementService;
+        _workoutLoadService = workoutLoadService;
         _logger = logger;
     }
 
@@ -167,6 +170,16 @@ public class PlanService : IPlanService
         await _planRepository.DeleteByIdAsync(placeholder.Id);
 
         await _achievementService.CheckAndGrantAsync(userId, AchievementType.CreatePlan);
+
+        // Trigger AI load calculation for all AI-generated training sets (batch, fire-and-forget).
+        var allSets = plan.WeekPlans
+            .SelectMany(w => w.PlanTrainings)
+            .Select(t => t.TrainingSet)
+            .Where(ts => ts != null)
+            .ToList();
+
+        foreach (var ts in allSets)
+            await _workoutLoadService.TriggerAsync(ts.Id, userId);
 
         return BaseResponse<bool>.Ok(true);
     }

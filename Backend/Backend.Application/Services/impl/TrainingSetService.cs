@@ -206,8 +206,7 @@ public class TrainingSetService : ITrainingSetService
             if (request.BodyPartFocus.HasValue) set.BodyPartFocus = request.BodyPartFocus;
 
             await _repo.UpdateAsync(set);
-            // Re-trigger load calculation — content hash ensures we don't re-calculate if nothing exercise-related changed
-            await _workoutLoadService.TriggerAsync(set.Id, userId);
+            // Name/description change doesn't affect load — recalculate via dedicated endpoint.
             return BaseResponse<bool>.Ok(true);
         }
         catch (Exception ex)
@@ -376,7 +375,8 @@ public class TrainingSetService : ITrainingSetService
                 }).ToList()
             });
 
-            await _workoutLoadService.TriggerAsync(block.TrainingSetId, request.UserId);
+            // Load recalculation happens via POST /api/workout-load/{id}/recalculate
+            // when the user explicitly exits edit mode — not on every single entry add.
             return BaseResponse<bool>.Ok(true);
         }
         catch (Exception ex)
@@ -479,8 +479,7 @@ public class TrainingSetService : ITrainingSetService
 
             await _repo.DeleteEntryAsync(entry);
 
-            if (set!.CreatedByUserId.HasValue)
-                await _workoutLoadService.TriggerAsync(set.Id, set.CreatedByUserId.Value);
+            // Load recalculation happens via POST /api/workout-load/{id}/recalculate — not on every delete.
 
             return BaseResponse<bool>.Ok(true);
         }
