@@ -42,6 +42,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     public DbSet<UserExerciseRecord> UserExerciseRecords { get; set; }
     public DbSet<UserSubscription> UserSubscriptions { get; set; }
+    public DbSet<WorkoutLoadResult> WorkoutLoadResults { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

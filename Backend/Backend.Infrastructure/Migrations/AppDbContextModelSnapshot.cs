@@ -1578,6 +1578,69 @@ namespace Backend.Infrastructure.Migrations
                     b.Navigation("TrainingSession");
                     b.Navigation("UserInfo");
                 });
+
+            modelBuilder.Entity("Backend.Core.Entities.TrainingRelated.WorkoutLoadResult", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Approximate")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("CalculatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<bool>("IsFailed")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("MuscleMappingJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Overall")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PromptVersion")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("TrainingSetId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContentHash");
+
+                    b.HasIndex("TrainingSetId");
+
+                    b.ToTable("WorkoutLoadResults");
+                });
+
+            modelBuilder.Entity("Backend.Core.Entities.TrainingRelated.WorkoutLoadResult", b =>
+                {
+                    b.HasOne("Backend.Core.Entities.TrainingRelated.TrainingSet", "TrainingSet")
+                        .WithMany()
+                        .HasForeignKey("TrainingSetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("TrainingSet");
+                });
 #pragma warning restore 612, 618
         }
     }

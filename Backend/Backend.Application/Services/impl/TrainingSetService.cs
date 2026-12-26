@@ -17,6 +17,7 @@ public class TrainingSetService : ITrainingSetService
     private readonly IMuscleCalculatorService _muscleCalculator;
     private readonly IAchievementService _achievementService;
     private readonly ISetLikeRepository _likeRepo;
+    private readonly IWorkoutLoadService _workoutLoadService;
     private readonly ILogger<TrainingSetService> _logger;
 
     public TrainingSetService(
@@ -26,6 +27,7 @@ public class TrainingSetService : ITrainingSetService
         IMuscleCalculatorService muscleCalculator,
         IAchievementService achievementService,
         ISetLikeRepository likeRepo,
+        IWorkoutLoadService workoutLoadService,
         ILogger<TrainingSetService> logger)
     {
         _repo = repo;
@@ -34,6 +36,7 @@ public class TrainingSetService : ITrainingSetService
         _muscleCalculator = muscleCalculator;
         _achievementService = achievementService;
         _likeRepo = likeRepo;
+        _workoutLoadService = workoutLoadService;
         _logger = logger;
     }
 
@@ -175,6 +178,7 @@ public class TrainingSetService : ITrainingSetService
 
             await _repo.AddAsync(set);
             await _achievementService.CheckAndGrantAsync(request.UserId, AchievementType.CreateFirstSet);
+            await _workoutLoadService.TriggerAsync(set.Id, request.UserId);
             return BaseResponse<bool>.Ok(true);
         }
         catch (Exception ex)
@@ -202,6 +206,8 @@ public class TrainingSetService : ITrainingSetService
             if (request.BodyPartFocus.HasValue) set.BodyPartFocus = request.BodyPartFocus;
 
             await _repo.UpdateAsync(set);
+            // Re-trigger load calculation — content hash ensures we don't re-calculate if nothing exercise-related changed
+            await _workoutLoadService.TriggerAsync(set.Id, userId);
             return BaseResponse<bool>.Ok(true);
         }
         catch (Exception ex)
@@ -370,6 +376,7 @@ public class TrainingSetService : ITrainingSetService
                 }).ToList()
             });
 
+            await _workoutLoadService.TriggerAsync(block.TrainingSetId, request.UserId);
             return BaseResponse<bool>.Ok(true);
         }
         catch (Exception ex)
@@ -445,6 +452,9 @@ public class TrainingSetService : ITrainingSetService
 
             await _repo.UpdateEntryAsync(entryDb);
 
+            if (volumeChanged && set.CreatedByUserId.HasValue)
+                await _workoutLoadService.TriggerAsync(set.Id, set.CreatedByUserId.Value);
+
             return BaseResponse<bool>.Ok(true);
         }
         catch (Exception ex)
@@ -468,6 +478,9 @@ public class TrainingSetService : ITrainingSetService
                 return BaseResponse<bool>.Fail(ErrorEnums.Forbidden);
 
             await _repo.DeleteEntryAsync(entry);
+
+            if (set!.CreatedByUserId.HasValue)
+                await _workoutLoadService.TriggerAsync(set.Id, set.CreatedByUserId.Value);
 
             return BaseResponse<bool>.Ok(true);
         }
