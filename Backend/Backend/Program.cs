@@ -135,6 +135,8 @@ builder.Services.AddScoped<IExerciseRecordService, ExerciseRecordService>();
 builder.Services.Configure<GroqSettings>(builder.Configuration.GetSection("GroqSettings"));
 builder.Services.Configure<ClaudeSettings>(builder.Configuration.GetSection("ClaudeSettings"));
 builder.Services.Configure<GeminiSettings>(builder.Configuration.GetSection("GeminiSettings"));
+builder.Services.Configure<AiSettings>(builder.Configuration.GetSection("AiSettings"));
+builder.Services.AddScoped<IAiProvider, AiProvider>();
 builder.Services.AddHttpClient<GroqClient>();
 builder.Services.AddHttpClient<ClaudeClient>();
 builder.Services.AddHttpClient<GeminiClient>(c => c.Timeout = TimeSpan.FromMinutes(5));

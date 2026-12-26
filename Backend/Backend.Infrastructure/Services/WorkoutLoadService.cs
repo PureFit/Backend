@@ -26,6 +26,7 @@ public class WorkoutLoadService : IWorkoutLoadService
     private readonly GeminiSettings _settings;
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<WorkoutLoadService> _logger;
+    private readonly IAiProvider _aiProvider;
 
     private static readonly JsonSerializerOptions _jsonOpts = new()
     {
@@ -38,13 +39,15 @@ public class WorkoutLoadService : IWorkoutLoadService
         GeminiClient ai,
         IOptions<GeminiSettings> settings,
         IServiceScopeFactory scopeFactory,
-        ILogger<WorkoutLoadService> logger)
+        ILogger<WorkoutLoadService> logger,
+        IAiProvider aiProvider)
     {
         _db = db;
         _ai = ai;
         _settings = settings.Value;
         _scopeFactory = scopeFactory;
         _logger = logger;
+        _aiProvider = aiProvider;
     }
 
     // ── Public API ────────────────────────────────────────────────────────────
@@ -61,18 +64,29 @@ public class WorkoutLoadService : IWorkoutLoadService
         return Task.CompletedTask;
     }
 
-    public async Task<WorkoutLoadDto> GetStatusAsync(Guid workoutId)
+    public async Task<WorkoutLoadDto> GetStatusAsync(Guid workoutId, Guid userId)
     {
+        // User isolation: verify the workout belongs to the requesting user
+        var ownerCheck = await _db.TrainingSets
+            .Where(ts => ts.Id == workoutId)
+            .Select(ts => ts.CreatedByUserId)
+            .FirstOrDefaultAsync();
+
+        if (ownerCheck is not null && ownerCheck != userId)
+            throw new UnauthorizedAccessException($"Workout {workoutId} does not belong to user {userId}");
+
+        var aiEnabled = !AiProvider.IsDisabled;
+
         var latest = await _db.WorkoutLoadResults
             .Where(r => r.TrainingSetId == workoutId)
             .OrderByDescending(r => r.CalculatedAt)
             .FirstOrDefaultAsync();
 
         if (latest is null)
-            return new WorkoutLoadDto { Status = "calculating" };
+            return new WorkoutLoadDto { Status = "calculating", AiEnabled = aiEnabled };
 
         if (latest.IsFailed)
-            return new WorkoutLoadDto { Status = "failed" };
+            return new WorkoutLoadDto { Status = "failed", AiEnabled = aiEnabled };
 
         List<MuscleLoadItem> muscles;
         try
@@ -86,12 +100,13 @@ public class WorkoutLoadService : IWorkoutLoadService
 
         return new WorkoutLoadDto
         {
-            Status      = "done",
-            Overall     = latest.Overall,
-            Muscles     = muscles,
-            Summary     = latest.Summary,
-            Approximate = latest.Approximate,
-            CalculatedAt = latest.CalculatedAt
+            Status       = "done",
+            Overall      = latest.Overall,
+            Muscles      = muscles,
+            Summary      = latest.Summary,
+            Approximate  = latest.Approximate,
+            CalculatedAt = latest.CalculatedAt,
+            AiEnabled    = aiEnabled
         };
     }
 
@@ -152,40 +167,36 @@ public class WorkoutLoadService : IWorkoutLoadService
             var prompt = BuildPrompt(workout, userInfo, bests);
 
             WorkoutLoadAiResponse? parsed = null;
-            int retries = 2;
 
-            for (int attempt = 1; attempt <= retries; attempt++)
+            try
             {
-                try
-                {
-                    var response = await _ai.SendAsync(prompt);
-                    if (string.IsNullOrWhiteSpace(response.Content))
-                    {
-                        _logger.LogWarning("WorkoutLoad: empty response attempt {A} for workout {Id}", attempt, workoutId);
-                        if (attempt < retries) await Task.Delay(3000);
-                        continue;
-                    }
+                // Route through IAiProvider for unified limits, logging, timeout, retries.
+                // Combine system + user messages as a single prompt string for the provider.
+                var fullPrompt = $"[SYSTEM]\n{prompt.SystemMessage}\n\n[USER]\n{prompt.UserMessage}";
+                var rawContent = await _aiProvider.CompleteAsync(
+                    fullPrompt,
+                    new AiRequestOptions("workout_load", userId));
 
-                    parsed = ParseAndValidate(response.Content, workout);
-                    if (parsed is null)
-                    {
-                        _logger.LogWarning("WorkoutLoad: bad response attempt {A} for workout {Id}: {Raw}", attempt, workoutId, response.Content);
-                        if (attempt < retries) await Task.Delay(3000);
-                        continue;
-                    }
-
-                    break;
-                }
-                catch (Exception ex)
+                if (rawContent is null)
                 {
-                    _logger.LogError(ex, "WorkoutLoad: exception attempt {A} for workout {Id}", attempt, workoutId);
-                    if (attempt < retries) await Task.Delay(3000);
+                    _logger.LogWarning("WorkoutLoad: AI provider returned null for workout {Id} (kill switch or limit)", workoutId);
+                    // AI disabled — do not write a failed sentinel; workouts still work,
+                    // keep status as "calculating" so client shows last saved numbers.
+                    return;
                 }
+
+                parsed = ParseAndValidate(rawContent, workout);
+                if (parsed is null)
+                    _logger.LogWarning("WorkoutLoad: bad AI response for workout {Id}: {Raw}", workoutId, rawContent);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "WorkoutLoad: AI provider exception for workout {Id}", workoutId);
             }
 
             if (parsed is null)
             {
-                _logger.LogError("WorkoutLoad: failed after {Retries} attempts for workout {Id}", retries, workoutId);
+                _logger.LogError("WorkoutLoad: AI response invalid or unavailable for workout {Id}", workoutId);
                 // Store a failed sentinel so the client stops polling and shows error state
                 _db.WorkoutLoadResults.Add(new WorkoutLoadResult
                 {

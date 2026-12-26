@@ -12,6 +12,12 @@ public class WorkoutLoadDto
     public string? Summary { get; set; }
     public bool Approximate { get; set; }
     public DateTime? CalculatedAt { get; set; }
+
+    /// <summary>
+    /// When false the AI kill switch is active. Android should show
+    /// "Нагрузка пока не считается" instead of a loading spinner.
+    /// </summary>
+    public bool AiEnabled { get; set; } = true;
 }
 
 public class MuscleLoadItem

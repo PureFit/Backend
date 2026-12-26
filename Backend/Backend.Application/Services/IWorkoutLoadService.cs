@@ -17,6 +17,9 @@ public interface IWorkoutLoadService
     /// </summary>
     Task RunCalculationJobAsync(Guid workoutId, Guid userId);
 
-    /// <summary>Returns the latest result or null if none exists yet.</summary>
-    Task<WorkoutLoadDto> GetStatusAsync(Guid workoutId);
+    /// <summary>
+    /// Returns the latest result. Throws UnauthorizedAccessException if the workout
+    /// does not belong to the requesting user.
+    /// </summary>
+    Task<WorkoutLoadDto> GetStatusAsync(Guid workoutId, Guid userId);
 }

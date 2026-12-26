@@ -22,8 +22,15 @@ public class WorkoutLoadController : BaseController
     [HttpGet("{workoutId}")]
     public async Task<IActionResult> GetLoad(Guid workoutId)
     {
-        var result = await _loadService.GetStatusAsync(workoutId);
-        return Ok(result);
+        try
+        {
+            var result = await _loadService.GetStatusAsync(workoutId, GetUserIdFromClaims());
+            return Ok(result);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
     }
 
     /// <summary>

@@ -223,11 +223,12 @@ public class ExerciseAiEvaluatorService : IExerciseAiEvaluator
                 }
 
                 // Persist
+                var musclesJson = JsonSerializer.Serialize(parsed.Muscles);
                 await _db.ExerciseTypes
                     .Where(t => t.Id == exerciseType.Id)
                     .ExecuteUpdateAsync(s => s
                         .SetProperty(t => t.AiDifficulty, parsed.Difficulty)
-                        .SetProperty(t => t.AiMuscleSharesJson, JsonSerializer.Serialize(parsed.Muscles))
+                        .SetProperty(t => t.AiMuscleSharesJson, musclesJson)
                         .SetProperty(t => t.AiPromptVersion, CurrentPromptVersion)
                         .SetProperty(t => t.AiModel, _settings.Model)
                         .SetProperty(t => t.AiEvaluatedAt, DateTime.UtcNow)

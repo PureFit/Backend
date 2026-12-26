@@ -24,6 +24,7 @@ public class RecoveryService : IRecoveryService
     private readonly GeminiClient _ai;
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<RecoveryService> _logger;
+    private readonly IAiProvider _aiProvider;
 
     private static readonly JsonSerializerOptions JsonOpts = new()
     {
@@ -35,12 +36,14 @@ public class RecoveryService : IRecoveryService
         AppDbContext db,
         GeminiClient ai,
         IServiceScopeFactory scopeFactory,
-        ILogger<RecoveryService> logger)
+        ILogger<RecoveryService> logger,
+        IAiProvider aiProvider)
     {
         _db = db;
         _ai = ai;
         _scopeFactory = scopeFactory;
         _logger = logger;
+        _aiProvider = aiProvider;
     }
 
     // ── Public API ────────────────────────────────────────────────────────────
@@ -129,40 +132,34 @@ public class RecoveryService : IRecoveryService
             var prompt = BuildPrompt(trainingSet, userInfo, bests, fatigueBefore, plannedLoad, feeling);
 
             RecoveryAiResponse? parsed = null;
-            const int retries = 2;
 
-            for (int attempt = 1; attempt <= retries; attempt++)
+            try
             {
-                try
-                {
-                    var response = await _ai.SendAsync(prompt);
-                    if (string.IsNullOrWhiteSpace(response.Content))
-                    {
-                        _logger.LogWarning("Recovery: empty AI response attempt {A} for session {Id}", attempt, sessionId);
-                        if (attempt < retries) await Task.Delay(3000);
-                        continue;
-                    }
+                // Route through IAiProvider for unified limits, logging, timeout, retries.
+                var fullPrompt = $"[SYSTEM]\n{prompt.SystemMessage}\n\n[USER]\n{prompt.UserMessage}";
+                var rawContent = await _aiProvider.CompleteAsync(
+                    fullPrompt,
+                    new AiRequestOptions("recovery", userId));
 
-                    parsed = ParseAndValidate(response.Content, fatigueBefore);
-                    if (parsed is null)
-                    {
-                        _logger.LogWarning("Recovery: bad AI response attempt {A} for session {Id}: {Raw}", attempt, sessionId, response.Content);
-                        if (attempt < retries) await Task.Delay(3000);
-                        continue;
-                    }
-
-                    break;
-                }
-                catch (Exception ex)
+                if (rawContent is null)
                 {
-                    _logger.LogError(ex, "Recovery: exception attempt {A} for session {Id}", attempt, sessionId);
-                    if (attempt < retries) await Task.Delay(3000);
+                    _logger.LogWarning("Recovery: AI provider returned null for session {Id} (kill switch or limit)", sessionId);
+                    await ClearPendingSentinelsAsync(userId);
+                    return;
                 }
+
+                parsed = ParseAndValidate(rawContent, fatigueBefore);
+                if (parsed is null)
+                    _logger.LogWarning("Recovery: bad AI response for session {Id}: {Raw}", sessionId, rawContent);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Recovery: AI provider exception for session {Id}", sessionId);
             }
 
             if (parsed is null)
             {
-                _logger.LogError("Recovery: failed after {Retries} retries for session {Id}", retries, sessionId);
+                _logger.LogError("Recovery: AI response invalid or unavailable for session {Id}", sessionId);
                 // Clear the pending sentinels so client stops showing "calculating"
                 await ClearPendingSentinelsAsync(userId);
                 return;
