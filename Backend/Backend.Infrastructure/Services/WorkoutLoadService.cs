@@ -154,14 +154,25 @@ public class WorkoutLoadService : IWorkoutLoadService
 
             var hash = ComputeContentHash(workout, bests);
 
-            // Cache hit: same content already calculated
+            // Cache hit: same content already calculated (skip failed sentinels — those should be retried)
             var existing = await _db.WorkoutLoadResults
-                .FirstOrDefaultAsync(r => r.TrainingSetId == workoutId && r.ContentHash == hash);
+                .FirstOrDefaultAsync(r => r.TrainingSetId == workoutId && r.ContentHash == hash && !r.IsFailed);
 
             if (existing is not null)
             {
                 _logger.LogInformation("WorkoutLoad: cache hit for workout {Id}", workoutId);
                 return;
+            }
+
+            // Remove old failed sentinels so a fresh attempt can proceed
+            var failedRows = await _db.WorkoutLoadResults
+                .Where(r => r.TrainingSetId == workoutId && r.IsFailed)
+                .ToListAsync();
+            if (failedRows.Count > 0)
+            {
+                _db.WorkoutLoadResults.RemoveRange(failedRows);
+                await _db.SaveChangesAsync();
+                _logger.LogInformation("WorkoutLoad: removed {Count} failed sentinels for workout {Id}", failedRows.Count, workoutId);
             }
 
             var prompt = BuildPrompt(workout, userInfo, bests);
