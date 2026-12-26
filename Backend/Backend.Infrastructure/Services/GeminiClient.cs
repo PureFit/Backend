@@ -58,7 +58,7 @@ public class GeminiClient : IAIClient
             }
         };
 
-        var delays = new[] { 15, 30, 60 };
+        var delays = new[] { 2, 4 };
 
         for (int attempt = 0; ; attempt++)
         {
@@ -73,6 +73,7 @@ public class GeminiClient : IAIClient
 
             if (response.StatusCode == HttpStatusCode.TooManyRequests && attempt < delays.Length)
             {
+                _logger.LogWarning("GeminiClient: 429 on attempt {A}, retrying in {D}s", attempt, delays[attempt]);
                 await Task.Delay(TimeSpan.FromSeconds(delays[attempt]));
                 continue;
             }

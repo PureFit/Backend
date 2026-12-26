@@ -184,9 +184,7 @@ public class WorkoutLoadService : IWorkoutLoadService
                 if (rawContent is null)
                 {
                     _logger.LogWarning("WorkoutLoad: AI provider returned null for workout {Id} (kill switch or limit)", workoutId);
-                    // AI disabled — do not write a failed sentinel; workouts still work,
-                    // keep status as "calculating" so client shows last saved numbers.
-                    return;
+                    // Fall through to failed sentinel so client stops polling.
                 }
 
                 parsed = ParseAndValidate(rawContent, workout);
