@@ -176,9 +176,15 @@ public class MuscleCalculatorService : IMuscleCalculatorService
     {
         var knownParams = new[] { distanceMeters.HasValue, durationSeconds.HasValue, speedKmh.HasValue };
         if (knownParams.Count(x => x) < 2)
-            return 0f;
+        {
+            // Fallback for old records: only duration stored, estimate using referenceSpeedKmh
+            if (durationSeconds.HasValue && type.ReferenceSpeedKmh.HasValue)
+                speedKmh = type.ReferenceSpeedKmh.Value;
+            else
+                return 0f;
+        }
 
-        float distance = distanceMeters ?? SecondsToKilometers(durationSeconds.Value, speedKmh.Value);
+        float distance = distanceMeters ?? SecondsToKilometers(durationSeconds!.Value, speedKmh!.Value);
         var speed = speedKmh ?? distanceMeters!.Value / 1000f / (durationSeconds!.Value / 3600f);
 
         var speedModifier     = GetSpeedModifier(type, speed);
