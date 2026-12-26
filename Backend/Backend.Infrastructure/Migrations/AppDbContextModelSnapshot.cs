@@ -1641,6 +1641,40 @@ namespace Backend.Infrastructure.Migrations
 
                     b.Navigation("TrainingSet");
                 });
+
+            modelBuilder.Entity("Backend.Core.Entities.TrainingRelated.MuscleRecoveryState", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("MuscleId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<float>("Fatigue")
+                        .HasColumnType("real");
+
+                    b.Property<DateTime>("WorkoutEndedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<float>("FullRecoveryHours")
+                        .HasColumnType("real");
+
+                    b.Property<bool>("AiApproximate")
+                        .HasDefaultValue(false)
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("CalculatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId", "MuscleId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("MuscleRecoveryStates");
+                });
+
 #pragma warning restore 612, 618
         }
     }

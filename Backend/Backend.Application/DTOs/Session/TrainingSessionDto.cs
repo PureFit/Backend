@@ -20,6 +20,15 @@ public class SaveProgressRequest
     public int StepIndex { get; set; }
 }
 
+public class FinishSessionRequest
+{
+    /// <summary>
+    /// Optional: "как прошло?" answer. Expected values: "легко" | "в самый раз" | "тяжело".
+    /// If not provided, the server proceeds without it after 60 s.
+    /// </summary>
+    public string? Feeling { get; set; }
+}
+
 public class StartSessionRequest
 {
     public Guid TrainingSetId { get; set; }

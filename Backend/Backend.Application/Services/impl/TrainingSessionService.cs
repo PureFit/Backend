@@ -16,6 +16,7 @@ public class TrainingSessionService : ITrainingSessionService
     private readonly IUserInfoRepository _userInfoRepo;
     private readonly IMuscleCalculatorService _muscleCalculator;
     private readonly IAchievementService _achievementService;
+    private readonly IRecoveryService _recoveryService;
     private readonly ILogger<TrainingSessionService> _logger;
 
     public TrainingSessionService(
@@ -24,6 +25,7 @@ public class TrainingSessionService : ITrainingSessionService
         IUserInfoRepository userInfoRepo,
         IMuscleCalculatorService muscleCalculator,
         IAchievementService achievementService,
+        IRecoveryService recoveryService,
         ILogger<TrainingSessionService> logger)
     {
         _sessionRepo = sessionRepo;
@@ -31,6 +33,7 @@ public class TrainingSessionService : ITrainingSessionService
         _userInfoRepo = userInfoRepo;
         _muscleCalculator = muscleCalculator;
         _achievementService = achievementService;
+        _recoveryService = recoveryService;
         _logger = logger;
     }
 
@@ -81,7 +84,7 @@ public class TrainingSessionService : ITrainingSessionService
         }
     }
 
-    public async Task<BaseResponse<TrainingSessionDto>> FinishSessionAsync(Guid userId, Guid sessionId)
+    public async Task<BaseResponse<TrainingSessionDto>> FinishSessionAsync(Guid userId, Guid sessionId, string? feeling = null)
     {
         try
         {
@@ -110,6 +113,10 @@ public class TrainingSessionService : ITrainingSessionService
                 await _achievementService.CheckAndGrantAsync(userId, AchievementType.FinishPlanWeek);
             }
             await _achievementService.CheckAndGrantAsync(userId, AchievementType.MuscleRawVolume);
+
+            // Trigger AI recovery calculation in background (fire-and-forget).
+            // The feeling is passed directly; if null the AI skips it.
+            await _recoveryService.TriggerAfterWorkoutAsync(sessionId, userId, feeling);
 
             var setName = session.TrainingSet?.Name ?? "";
             return BaseResponse<TrainingSessionDto>.Ok(ToDto(session, setName));

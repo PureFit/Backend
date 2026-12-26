@@ -128,6 +128,7 @@ builder.Services.AddScoped<IMuscleCalculatorService, MuscleCalculatorService>();
 builder.Services.AddScoped<IWorkoutLoadService, WorkoutLoadService>();
 builder.Services.AddScoped<ITrainingSessionRepository, TrainingSessionRepository>();
 builder.Services.AddScoped<ITrainingSessionService, TrainingSessionService>();
+builder.Services.AddScoped<IRecoveryService, RecoveryService>();
 builder.Services.AddScoped<IExerciseRecordRepository, ExerciseRecordRepository>();
 builder.Services.AddScoped<IExerciseRecordService, ExerciseRecordService>();
 

@@ -3,6 +3,7 @@ using Backend.Application.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
+
 namespace Backend.Controllers;
 
 [Authorize]
@@ -25,12 +26,12 @@ public class TrainingSessionController : BaseController
         return result.Success ? Ok(result) : HandleError(result);
     }
 
-    /// <summary>Mark session as Completed</summary>
+    /// <summary>Mark session as Completed. Optionally pass feeling ("легко" | "в самый раз" | "тяжело") for AI recovery.</summary>
     [HttpPost("{sessionId:guid}/finish")]
-    public async Task<IActionResult> Finish(Guid sessionId)
+    public async Task<IActionResult> Finish(Guid sessionId, [FromBody] FinishSessionRequest? request = null)
     {
         var userId = GetUserIdFromClaims();
-        var result = await _sessionService.FinishSessionAsync(userId, sessionId);
+        var result = await _sessionService.FinishSessionAsync(userId, sessionId, request?.Feeling);
         return result.Success ? Ok(result) : HandleError(result);
     }
 
